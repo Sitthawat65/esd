@@ -31,6 +31,7 @@ HERE  = pathlib.Path(__file__).resolve().parent
 STATE = HERE / ".telegram_alarm_state.json"
 TZ = datetime.timezone(datetime.timedelta(hours=7))
 
+import commu_reset as CR
 import telegram_alert as TA          # ใช้ config / label / read_temps / call ร่วมกัน
 
 FAULTY = TA.FAULTY
@@ -211,6 +212,8 @@ def handle_update(cfg, st, upd):
                     {"callback_query_id": cq["id"], "text": "รับทราบแล้ว ✅"})
         elif data.startswith("pg_"):
             prisoft_request(cfg, cq, who, data)
+        elif data.startswith("rc_"):
+            commu_callback(cfg, cq, who, data)
         else:
             TA.call(cfg, "answerCallbackQuery", {"callback_query_id": cq["id"]})
         return True
@@ -252,6 +255,13 @@ def handle_update(cfg, st, upd):
         send_msg(cfg, chat, status_text(cfg))
         return True
 
+    # ปุ่ม Reset Commu บนเว็บเปิดบอทด้วย "/start rc_SPD" · ในกลุ่มพิมพ์ "/reset SPD"
+    words = text.split()
+    arg = words[1].upper() if len(words) > 1 else ""
+    if low.startswith("/reset") or (low.startswith("/start") and arg.startswith("RC_")):
+        commu_ask(cfg, chat, (msg.get("from") or {}).get("id"), arg[3:] if arg.startswith("RC_") else arg)
+        return True
+
     if low.startswith("/prisoft"):
         if int(chat) not in [int(c) for c in (cfg.get("chat_ids") or [])]:
             send_msg(cfg, chat, "ขออภัย สั่งงาน Prisoft ได้เฉพาะแชทที่ลงทะเบียนไว้")
@@ -291,6 +301,7 @@ def handle_update(cfg, st, upd):
         send_msg(cfg, chat,
                  "คำสั่งที่ใช้ได้\n"
                  "/status — ดูอุณหภูมิล่าสุดเดี๋ยวนี้\n"
+                 "/reset — Reset Commu แยกเครื่องจักร เช่น /reset SPD\n"
                  "/prisoft — ปุ่มรีเซต Prisoft / แจ้งงาน PM\n"
                  "/join — ให้แชท/กลุ่มนี้เริ่มรับข้อมูล\n"
                  "/leave — เลิกรับข้อมูลในแชทนี้\n\n"
@@ -315,12 +326,17 @@ def prisoft_request(cfg, cq, who, action):
         TA.call(cfg, "answerCallbackQuery", {"callback_query_id": cq["id"],
                                              "text": "แชทนี้ไม่มีสิทธิ์สั่งงาน", "show_alert": True})
         return
-    PRISOFT_REQUEST.write_text(json.dumps({"action": action, "who": who, "ts": time.time(),
-                                           "chat": chat}, ensure_ascii=False), encoding="utf-8")
     text = {"pg_reset": "กำลังรีเซต Prisoft… ผลจะแจ้งในแชท",
             "pg_pm": "บันทึกโหมด PM แล้ว 🔧",
             "pg_ignore": "รับทราบ ไม่ต้องทำอะไร"}.get(action, "รับคำสั่งแล้ว")
     TA.call(cfg, "answerCallbackQuery", {"callback_query_id": cq["id"], "text": text})
+    queue_request(action, who, chat)
+
+
+def queue_request(action, who, chat):
+    """เขียนคำสั่งให้ prisoft_guard.py แล้วปลุกมัน"""
+    PRISOFT_REQUEST.write_text(json.dumps({"action": action, "who": who, "ts": time.time(),
+                                           "chat": chat}, ensure_ascii=False), encoding="utf-8")
     try:                                   # ไม่ต้องรอรอบ 1 นาทีของ Task Scheduler
         import subprocess, os
         exe = pathlib.Path(sys.executable)
@@ -329,6 +345,77 @@ def prisoft_request(cfg, cq, who, action):
                          creationflags=0x08000000 if os.name == "nt" else 0, close_fds=True)
     except Exception as e:
         print(f"(alarm) ปลุก prisoft_guard ไม่ได้: {e}")
+
+
+def commu_ask(cfg, chat, user, key):
+    """ขอ Reset Commu -> เช็คสิทธิ์ แล้วให้กดยืนยันก่อนเสมอ"""
+    if not CR.allowed(cfg, chat, user):
+        send_msg(cfg, chat, "ขออภัย คุณยังไม่มีสิทธิ์สั่งในแชทนี้\n"
+                            f"ให้พิมพ์ในกลุ่มที่ลงทะเบียนไว้แทน:  /reset {key or 'SPD'}")
+        return
+    if key not in CR.MACHINES:
+        send_msg(cfg, chat, "🔄 Reset Commu — เลือกเครื่องจักร", {"inline_keyboard": [
+            [{"text": CR.name(k), "callback_data": f"rc_ask:{k}"}] for k in CR.MACHINES]})
+        return
+    try:
+        data = json.loads(TA.TEMPS_JSON.read_text(encoding="utf-8"))
+    except Exception:
+        data = {}
+    seen = CR.last_seen(key, data)
+    if seen:
+        when = datetime.datetime.fromtimestamp(seen, TZ).strftime("%d/%m/%Y %H:%M") + " น."
+    else:
+        when = "ไม่พบ"
+    state = "🟢 ยังรับค่าได้ปกติ — ไม่จำเป็นต้องรีเซต" \
+        if time.time() - seen <= CR.STALE_SEC else "🔴 COMMU ERROR"
+    send_msg(cfg, chat, f"🔄 Reset Commu: {CR.name(key)}\nสถานะ: {state}\nค่าล่าสุด: {when}\n\n"
+                        "ระบบจะปิด/เปิดโปรแกรม Prisoft ใหม่ — ค่าของทุกเครื่องจะหยุดชั่วครู่\n"
+                        "ไม่มีผลกับการเดินเครื่องจักร", {"inline_keyboard": [
+        [{"text": "✅ ยืนยันรีเซต", "callback_data": f"rc_go:{key}"}],
+        [{"text": "✖️ ยกเลิก", "callback_data": "rc_no"}]]})
+
+
+def commu_callback(cfg, cq, who, data):
+    msg = cq.get("message") or {}
+    chat = (msg.get("chat") or {}).get("id")
+    user = (cq.get("from") or {}).get("id")
+    verb, _, key = data.partition(":")
+
+    def answer(text, alert=False):
+        TA.call(cfg, "answerCallbackQuery",
+                {"callback_query_id": cq["id"], "text": text, "show_alert": alert})
+
+    def edit(text):
+        TA.call(cfg, "editMessageText", {"chat_id": chat, "message_id": msg.get("message_id"), "text": text})
+
+    if chat is None or not CR.allowed(cfg, chat, user):
+        answer("คุณไม่มีสิทธิ์สั่งงาน", True)
+    elif verb == "rc_ask" and key in CR.MACHINES:
+        answer("เลือกแล้ว")
+        commu_ask(cfg, chat, user, key)
+    elif verb == "rc_go" and key in CR.MACHINES:
+        if time.time() - float(msg.get("date") or 0) > CR.CONFIRM_SEC:
+            answer("ปุ่มนี้หมดอายุแล้ว กรุณาสั่งใหม่", True)
+            edit("⌛ คำสั่งหมดอายุ — กดปุ่มบนเว็บหรือพิมพ์ /reset ใหม่")
+            return
+        answer("รับคำสั่งแล้ว ผลจะแจ้งในแชท")
+        edit(f"🔄 Reset Commu {CR.name(key)} · ยืนยันโดย {who} · {hhmm()} น.")
+        queue_request(f"rc_{key}", who, chat)
+    elif verb == "rc_no":
+        answer("ยกเลิกแล้ว")
+        edit(f"✖️ ยกเลิก Reset Commu โดย {who}")
+    else:
+        answer("ไม่รู้จักคำสั่งนี้")
+
+
+def bot_name(cfg):
+    """ชื่อบอท (ไม่ใช่ความลับ) ให้ปุ่มบนเว็บเปิดแชทถูกตัว — จำไว้ ไม่ต้องถามทุกรอบ"""
+    n = load().get("bot")
+    if not n:
+        n = ((TA.call(cfg, "getMe") or {}).get("result") or {}).get("username")
+        if n:
+            touch(bot=n)
+    return n
 
 
 def touch(**kw):

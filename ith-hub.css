@@ -172,3 +172,20 @@ table.temps thead th .ithstat.on-tabs{position:static;vertical-align:middle;marg
   padding:.27em .8em .27em .67em!important;gap:.5em!important;letter-spacing:.05em!important}
 .stage a.tile .ithstat.on-tile i{width:.66em;height:.66em}
 .stage a.tile .ithstat.on-tile.st-dev i,.stagecard .ithstat.on-card.st-dev i{width:auto;height:auto}
+
+/* ===== Reset Commu buttons (one per machine) ===== */
+#rcbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;max-width:1100px;margin:0 auto 10px;font-size:13px}
+#rcbar b{color:#cdd9e5;margin-right:4px}
+:root[data-theme="light"] #rcbar b{color:#334155}
+.rcbtn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 15px;border-radius:999px;border:1px solid #31465c;background:#16212e;color:#9fb2c6;font:600 13px "Segoe UI",Tahoma,sans-serif;white-space:nowrap}
+.rcbtn i{width:8px;height:8px;border-radius:50%;background:#22c55e}
+.rcbtn:disabled{cursor:not-allowed}
+.rcbtn.err{background:#dc2626;border-color:#dc2626;color:#fff;cursor:pointer}
+.rcbtn.err i{background:#fff}
+.rcbtn.err:hover{background:#b91c1c}
+:root[data-theme="light"] .rcbtn:not(.err){background:#fff;color:#5a6a7e;border-color:#cbd5e1}
+#ithReset code{font-weight:700;padding:2px 7px;border-radius:6px;background:rgba(127,150,175,.22);user-select:all}
+#ithReset .rcgo{display:inline-flex;align-items:center;padding:9px 16px;border-radius:9px;background:#dc2626;color:#fff;font-weight:700;font-size:13px;text-decoration:none}
+#ithReset .rcgo[hidden]{display:none}
+@media (max-width:640px){.rcbtn{min-height:40px}}
+@media print{#rcbar,.rcbtn{display:none!important}}

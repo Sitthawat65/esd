@@ -48,6 +48,7 @@ if os.environ.get("TELEGRAM_INSECURE_SSL") == "1" or os.environ.get("PYTHONHTTPS
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import telegram_alert as TA
+import commu_reset as CR
 
 TZ = datetime.timezone(datetime.timedelta(hours=7))
 STATE   = HERE / ".prisoft_guard_state.json"
@@ -385,6 +386,50 @@ def do_reset(cfg, s, st, who):
     return ok
 
 
+def tell(cfg, text, chat=None):
+    """แจ้งทุกแชทที่ลงทะเบียน + คนที่สั่งจากแชทส่วนตัว (ซึ่งอาจไม่ได้ลงทะเบียน)"""
+    tg_broadcast(cfg, text)
+    if chat and cfg and int(chat) not in [int(c) for c in (cfg.get("chat_ids") or [])]:
+        TA.call(cfg, "sendMessage", {"chat_id": chat, "text": text[:4000]})
+
+
+def commu_reset(cfg, s, st, key, who, chat):
+    """ปุ่ม Reset Commu แยกเครื่องจักร: รีเซต Prisoft แล้วเฝ้าดูค่าของเครื่องนั้น"""
+    since, last = now(), float(st.get("last_reset", 0))
+    if since - last < CR.COOLDOWN_SEC:
+        since = last                                  # เพิ่งรีเซตไป ใช้ผลของรอบนั้น
+        tell(cfg, f"⏳ เพิ่งรีเซต Prisoft ไปเมื่อ {hhmm(last)} น. จึงไม่รีเซตซ้ำ\n"
+                  f"กำลังรอดูค่าของ {CR.name(key)} · สั่งโดย {who}", chat)
+    elif not do_reset(cfg, s, st, f"{who} (Reset Commu {CR.name(key)})"):
+        if chat and int(chat) not in [int(c) for c in ((cfg or {}).get("chat_ids") or [])]:
+            TA.call(cfg, "sendMessage", {"chat_id": chat, "text": "❌ รีเซต Prisoft ไม่สำเร็จ — ต้องดูที่เครื่อง PRISOFT-SERVER"})
+        return
+    else:
+        since = now()                                 # นับเฉพาะค่าที่อ่านได้หลังรีเซตเสร็จ
+    st.setdefault("rc_watch", {})[key] = {"since": since, "until": now() + CR.WATCH_SEC, "chat": chat}
+
+
+def check_commu(cfg, st):
+    """หลัง Reset Commu: ค่าของเครื่องนั้นกลับมาหรือยัง"""
+    watch = st.get("rc_watch") or {}
+    if not watch:
+        return
+    data = load_json(TA.TEMPS_JSON, {})
+    for key, w in list(watch.items()):
+        seen = CR.last_seen(key, data) if key in CR.MACHINES else 0
+        if seen > w["since"]:
+            tell(cfg, f"✅ {CR.name(key)} ค่ากลับมาแล้ว {hhmm(seen)} น. (หลัง Reset Commu)", w.get("chat"))
+        elif now() > w["until"]:
+            if key in CR.MACHINES:
+                tell(cfg, f"❌ {CR.name(key)} ยังไม่มีค่าใหม่หลัง Reset Commu\n"
+                          "Prisoft ไม่น่าใช่ต้นเหตุ — ให้เช็คที่หน้างาน: ไฟเลี้ยง, ตัวแปลง RS485, Scalance / Fiber",
+                     w.get("chat"))
+        else:
+            continue
+        log(f"commu {key}: {'back' if seen > w['since'] else 'no data'}")
+        del watch[key]
+
+
 def handle_request(cfg, s, st):
     req = load_json(REQUEST, None)
     if not req:
@@ -399,7 +444,9 @@ def handle_request(cfg, s, st):
         return
     log(f"request {action} from {who}")
     msgs = st.get("prompt_msgs") or {}
-    if action == "pg_reset":
+    if str(action).startswith("rc_") and action[3:] in CR.MACHINES:
+        commu_reset(cfg, s, st, action[3:], who, req.get("chat"))
+    elif action == "pg_reset":
         st["answered"] = "reset"
         do_reset(cfg, s, st, who)
     elif action == "pg_pm":
@@ -534,7 +581,8 @@ def check_data(cfg, s, st, up):
         do_reset(cfg, s, st, "ระบบอัตโนมัติ (ไม่มีใครกดปุ่ม)")
 
 
-LISTENER_CODE = ("telegram_listener.py", "telegram_alarm.py", "telegram_alert.py", "line_alert.py")
+LISTENER_CODE = ("telegram_listener.py", "telegram_alarm.py", "telegram_alert.py", "line_alert.py",
+                 "commu_reset.py")
 
 
 def ensure_listener(st, up):
@@ -598,6 +646,8 @@ def run_once():
         ensure_backend(cfg, s, st, up)
         save_json(STATE, st)
         ensure_listener(st, up)
+        save_json(STATE, st)
+        check_commu(cfg, st)
         save_json(STATE, st)
         check_data(cfg, s, st, up)
     except Exception as e:

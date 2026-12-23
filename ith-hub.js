@@ -230,11 +230,60 @@
       }
     }
   }
+  // ---- Reset Commu: one button per machine ----
+  // The site is public, so it never sends the command itself: it opens the Telegram bot,
+  // which checks who is asking and asks for confirmation (updater/commu_reset.py).
+  var RC = { SPD: 'SPD', TRIPPER: 'Tripper car', BWE2: 'BWE2', CR1: 'CR1' };   // machines with live data
+  function lastSeen(key) {
+    var m = MACHINES[key], newest = 0;
+    allItems().forEach(function (it) {
+      if (it.value == null || !(m.tags ? m.tags.indexOf(it.tag) > -1 : it.tag.indexOf(m.prefix) === 0)) return;
+      var t = Date.parse(it.seen); if (t > newest) newest = t;
+    });
+    return newest;
+  }
+  function rcButton(key, label) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'rcbtn'; b.setAttribute('data-rc', key);
+    b.innerHTML = '<i></i>' + label;
+    b.addEventListener('click', function () { openReset(key); });
+    return b;
+  }
+  function paintReset() {
+    var here = keyOfHref(location.pathname), isHome = !!document.querySelector('.stage a.tile');
+    if (!document.querySelector('.rcbtn')) {
+      if (isHome) {
+        var bar = document.createElement('div'); bar.id = 'rcbar';
+        bar.innerHTML = '<b>🔄 Reset Commu</b>';
+        for (var k in RC) bar.appendChild(rcButton(k, RC[k]));
+        var st = document.querySelector('.stage'); st.parentNode.insertBefore(bar, st);
+      } else if (here && RC[here]) {
+        var nv = document.querySelector('body > header .nav');
+        if (nv) nv.insertBefore(rcButton(here, '🔄 Reset Commu'), nv.firstChild);
+      }
+      fit();
+    }
+    document.querySelectorAll('.rcbtn').forEach(function (b) {
+      var err = statusOfMachine(b.getAttribute('data-rc')) === 'err';
+      b.classList.toggle('err', err); b.disabled = !err;
+      b.title = err ? 'COMMU ERROR — กดเพื่อรีเซ็ตการสื่อสาร' : 'รับข้อมูลปกติ ไม่ต้องรีเซ็ต';
+    });
+  }
+  function openReset(key) {
+    var o = $('ithReset'), seen = lastSeen(key), bot = (tempsData && tempsData.bot) || '';
+    $('rcName').textContent = RC[key];
+    $('rcSeen').textContent = seen ? new Date(seen).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) + ' น.' : '—';
+    $('rcCmd').textContent = '/reset ' + key;
+    var go = $('rcGo'); go.hidden = !/^\w+$/.test(bot);
+    if (!go.hidden) go.href = 'https://t.me/' + bot + '?start=rc_' + key;
+    o.classList.add('show');
+  }
+
   function loadStatus() {
     if (location.pathname.split('/').pop().indexOf('chart') === 0) return;
     fetch('temps.json?_=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
-      .then(function (d) { tempsData = d; paintStatus(); })
+      .then(function (d) { tempsData = d; paintStatus(); paintReset(); })
       ['catch'](function () {});
   }
 
@@ -247,7 +296,16 @@
       '<label for="ithPw">Password</label><input id="ithPw" type="password" autocomplete="new-password">' +
       '<div class="err" id="ithErr"></div>' +
       '<div class="acts"><button type="button" id="ithCancel">ยกเลิก</button><button type="submit" class="pri">เข้าสู่ระบบ</button></div>' +
-      '</form></div>');
+      '</form></div>' +
+      '<div class="ithlogin" id="ithReset"><form>' +
+      '<h3>🔄 Reset Commu · <span id="rcName"></span></h3>' +
+      '<p>ค่าล่าสุด: <b id="rcSeen"></b></p>' +
+      '<p>ระบบจะปิด/เปิดโปรแกรม Prisoft ใหม่ ค่าของทุกเครื่องจะหยุดชั่วครู่ ไม่มีผลกับการเดินเครื่องจักร</p>' +
+      '<p>สั่งในกลุ่ม Telegram โดยพิมพ์ <code id="rcCmd"></code> แล้วกดยืนยัน</p>' +
+      '<div class="acts"><button type="button" id="rcClose">ปิด</button>' +
+      '<a class="rcgo" id="rcGo" target="_blank" rel="noopener">เปิด Telegram</a></div></form></div>');
+    $('rcClose').addEventListener('click', function () { $('ithReset').classList.remove('show'); });
+    $('ithReset').addEventListener('click', function (ev) { if (ev.target === this) this.classList.remove('show'); });
 
     var dev = $('ithDev'), th = $('ithTheme');
     if (dev) dev.addEventListener('click', function () {
@@ -288,7 +346,7 @@
     // weather widget / fonts load later and push the drawing down -> fit again
     if (window.ResizeObserver) {
       var ro = new ResizeObserver(function () { fit(); });
-      ['.ithnav', '.topnav', 'body > header', 'body > footer', '#chartwrap', 'table.temps', '#wx'].forEach(function (q) { var el = document.querySelector(q); if (el) ro.observe(el); });
+      ['.ithnav', '.topnav', '#rcbar', 'body > header', 'body > footer', '#chartwrap', 'table.temps', '#wx'].forEach(function (q) { var el = document.querySelector(q); if (el) ro.observe(el); });
       setTimeout(fit, 1500); setTimeout(fit, 4000);
     }
     fit();

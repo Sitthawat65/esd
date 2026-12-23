@@ -550,6 +550,14 @@ def main():
         "source": "Primus dashboards (socket.io): SPD + BWE1 + BWE2",
         "groups": groups,
     }
+    try:                                # ชื่อบอท ให้ปุ่ม Reset Commu บนเว็บเปิดแชทถูกตัว
+        import telegram_alert, telegram_alarm
+        tg = telegram_alert.load_config()
+        bot = telegram_alarm.bot_name(tg) if tg else None
+        if bot:
+            data["bot"] = bot
+    except Exception as e:
+        print(f"(bot) ข้าม: {type(e).__name__} {e}")
     TEMPS_JSON.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     summary = ", ".join(f"{g}={len(c)}" for g, c in groups.items())
     note = f" ({fresh} fresh, {carried} kept from last round)" if carried else ""
