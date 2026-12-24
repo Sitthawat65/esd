@@ -85,12 +85,12 @@
     .wx{grid-column:1;justify-self:center;margin-top:2px}
   }
   @media print{ .wx{display:none!important} }
-  /* ปุ่ม/สถานะอยู่แถวที่สองเหมือนหน้าที่มีปุ่ม Reset Commu — การ์ดจึงมีขนาดและตำแหน่งเท่าหน้าอื่น */
+  /* ปุ่ม/สถานะอยู่แถวที่สองเหมือนหน้าที่มีปุ่ม Reset Commu — การ์ดจึงเริ่มที่ตำแหน่งเดียวกับหน้าอื่น (ความกว้างปรับที่ data-card-scale) */
   @media (min-width:901px){ header .nav{flex:1 0 100%;justify-content:flex-end;min-height:36px} }
   .stage .tv{font-size:1.32cqw}
 </style>
 <link rel="stylesheet" href="ith-hub.css?v=20261224-1100">
-<script src="ith-hub.js?v=20261224-1100"></script>
+<script src="ith-hub.js?v=20261224-1130"></script>
 </head>
 <body>
 <script>ITHHUB.nav()</script>
@@ -133,7 +133,7 @@
     </div>
   </header>
 
-  <div class="stage">
+  <div class="stage" data-card-scale="0.87">
     <img src="BELT2.PNG?v=20261224" alt="Belt Wagon 2 bearing temperature monitoring">
     <!-- DCI DE -->
     <span class="tv" id="BW2_DCI_DE_L" style="left:23.87%;top:42.62%"></span>
