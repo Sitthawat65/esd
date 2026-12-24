@@ -244,8 +244,9 @@
   }
   function rcButton(key, label) {
     var b = document.createElement('button');
-    b.type = 'button'; b.className = 'rcbtn'; b.setAttribute('data-rc', key);
-    b.innerHTML = '<i></i>' + label;
+    b.type = 'button'; b.className = 'rcbtn';
+    if (key) b.setAttribute('data-rc', key); else b.className += ' rcall';
+    b.innerHTML = (key ? '<i></i>' : '') + label;
     b.addEventListener('click', function () { openReset(key); });
     return b;
   }
@@ -254,7 +255,7 @@
     if (!document.querySelector('.rcbtn')) {
       if (isHome) {
         var bar = document.createElement('div'); bar.id = 'rcbar';
-        bar.innerHTML = '<b>🔄 Reset Commu</b>';
+        bar.appendChild(rcButton(null, '🔄 Reset Commu'));
         for (var k in RC) bar.appendChild(rcButton(k, RC[k]));
         var st = document.querySelector('.stage'); st.parentNode.insertBefore(bar, st);
       } else if (here && RC[here]) {
@@ -265,17 +266,30 @@
     }
     document.querySelectorAll('.rcbtn').forEach(function (b) {
       var err = statusOfMachine(b.getAttribute('data-rc')) === 'err';
-      b.classList.toggle('err', err); b.disabled = !err;
-      b.title = err ? 'COMMU ERROR — กดเพื่อรีเซ็ตการสื่อสาร' : 'รับข้อมูลปกติ ไม่ต้องรีเซ็ต';
+      b.classList.toggle('err', err);
+      b.title = err ? 'COMMU ERROR — กดเพื่อรีเซ็ตการสื่อสาร' : 'รับข้อมูลปกติ (กดได้ถ้าต้องการรีเซ็ต)';
     });
   }
+  // key = null -> "Reset Commu" header button: choose the machine inside the dialog
   function openReset(key) {
-    var o = $('ithReset'), seen = lastSeen(key), bot = (tempsData && tempsData.bot) || '';
-    $('rcName').textContent = RC[key];
-    $('rcSeen').textContent = seen ? new Date(seen).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) + ' น.' : '—';
-    $('rcCmd').textContent = '/reset ' + key;
+    var o = $('ithReset'), bot = (tempsData && tempsData.bot) || '', pick = $('rcPick');
+    $('rcName').textContent = key ? RC[key] : 'เลือกเครื่องจักร';
+    $('rcInfo').hidden = !key;
+    pick.hidden = !!key; pick.innerHTML = '';
+    if (key) {
+      var seen = lastSeen(key), err = statusOfMachine(key) === 'err';
+      $('rcSeen').textContent = seen ? new Date(seen).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) + ' น.' : '—';
+      $('rcState').textContent = err ? '🔴 COMMU ERROR' : '🟢 รับข้อมูลปกติ — ไม่จำเป็นต้องรีเซ็ต';
+    } else {
+      for (var k in RC) {
+        var b = rcButton(k, RC[k]);
+        b.classList.toggle('err', statusOfMachine(k) === 'err');
+        pick.appendChild(b);
+      }
+    }
+    $('rcCmd').textContent = '/reset' + (key ? ' ' + key : '');
     var go = $('rcGo'); go.hidden = !/^\w+$/.test(bot);
-    if (!go.hidden) go.href = 'https://t.me/' + bot + '?start=rc_' + key;
+    if (!go.hidden) go.href = 'https://t.me/' + bot + '?start=rc_' + (key || '');
     o.classList.add('show');
   }
 
@@ -299,7 +313,8 @@
       '</form></div>' +
       '<div class="ithlogin" id="ithReset"><form>' +
       '<h3>🔄 Reset Commu · <span id="rcName"></span></h3>' +
-      '<p>ค่าล่าสุด: <b id="rcSeen"></b></p>' +
+      '<div id="rcInfo"><p>สถานะ: <b id="rcState"></b></p><p>ค่าล่าสุด: <b id="rcSeen"></b></p></div>' +
+      '<div id="rcPick"></div>' +
       '<p>ระบบจะปิด/เปิดโปรแกรม Prisoft ใหม่ ค่าของทุกเครื่องจะหยุดชั่วครู่ ไม่มีผลกับการเดินเครื่องจักร</p>' +
       '<p>สั่งในกลุ่ม Telegram โดยพิมพ์ <code id="rcCmd"></code> แล้วกดยืนยัน</p>' +
       '<div class="acts"><button type="button" id="rcClose">ปิด</button>' +
