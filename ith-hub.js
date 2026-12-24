@@ -134,7 +134,7 @@
   }
 
   // machines still in development: grey + wrench; machines with live data: tinted
-  var DEV_MACHINES = ['BWE1', 'CR2'];
+  var DEV_MACHINES = ['BWE1', 'BW1', 'BW2', 'CR2'];
   var LIVE_PAGES = { 'spreader.html': 1, 'tripper.html': 1, 'BWE2.html': 1, 'CR1.html': 1 };
   function markMachines() {
     var links = document.querySelectorAll('.topnav .navlinks a');
@@ -155,6 +155,8 @@
     TRIPPER: { page: 'tripper.html',  tags: ['DCV_TC_L','DCV_TC_R','BEND_L','BEND_R','TAKE_UP_L','TAKE_UP_R'] },
     BWE1:    { page: 'BWE1.html', prefix: 'BWE1_' },
     BWE2:    { page: 'BWE2.html', prefix: 'BWE2_' },
+    BW1:     { page: 'BELT1.html', prefix: 'BW1_' },
+    BW2:     { page: 'BELT2.html', prefix: 'BW2_' },
     CR1:     { page: 'CR1.html',  prefix: 'CR1_' },
     CR2:     { page: 'CR2.html',  prefix: 'CR2_' }
   };

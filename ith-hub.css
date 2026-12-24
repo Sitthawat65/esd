@@ -24,6 +24,8 @@ body{padding:20px 24px 12px!important;min-height:calc(100vh / var(--ithz,1))!imp
 body > header{margin:0 auto 8px!important}
 body > footer{margin-top:8px!important;line-height:1.5!important}
 .stage{margin-bottom:0!important}
+/* 11 machine buttons + weather must stay on one row */
+@media (min-width:901px){.topnav .navlinks{gap:5px!important}.topnav a{padding:8px 8px!important}.topnav{gap:6px 10px!important}.wx .wx-fc{gap:8px!important}}
 
 /* phones / tablets: menus become one swipeable row each (no wrapping = no extra height) */
 @media (max-width:900px){
