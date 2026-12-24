@@ -85,9 +85,12 @@
     .wx{grid-column:1;justify-self:center;margin-top:2px}
   }
   @media print{ .wx{display:none!important} }
+  /* ปุ่ม/สถานะอยู่แถวที่สองเหมือนหน้าที่มีปุ่ม Reset Commu — การ์ดจึงเริ่มที่ตำแหน่งเดียวกับหน้าอื่น (ความกว้างปรับที่ data-card-scale) */
+  @media (min-width:901px){ header .nav{flex:1 0 100%;justify-content:flex-end;min-height:36px} }
+  .stage .tv{font-size:1.32cqw}
 </style>
 <link rel="stylesheet" href="ith-hub.css?v=20261224-1100">
-<script src="ith-hub.js?v=20261224-1100"></script>
+<script src="ith-hub.js?v=20261224-1130"></script>
 </head>
 <body>
 <script>ITHHUB.nav()</script>
@@ -130,17 +133,17 @@
     </div>
   </header>
 
-  <div class="stage">
-    <img src="BELT1.PNG" alt="Belt Wagon 1 bearing temperature monitoring">
+  <div class="stage" data-card-scale="0.87">
+    <img src="BELT1.PNG?v=20261224" alt="Belt Wagon 1 bearing temperature monitoring">
     <!-- DCE NDE -->
-    <span class="tv" id="BW1_DCE_NDE_L" style="left:19.81%;top:58.44%"></span>
-    <span class="tv" id="BW1_DCE_NDE_R" style="left:23.74%;top:58.44%"></span>
+    <span class="tv" id="BW1_DCE_NDE_L" style="left:23.78%;top:42.45%"></span>
+    <span class="tv" id="BW1_DCE_NDE_R" style="left:27.22%;top:42.45%"></span>
     <!-- DCI DE -->
-    <span class="tv" id="BW1_DCI_DE_L" style="left:74.60%;top:58.44%"></span>
-    <span class="tv" id="BW1_DCI_DE_R" style="left:78.53%;top:58.44%"></span>
+    <span class="tv" id="BW1_DCI_DE_L" style="left:71.80%;top:42.45%"></span>
+    <span class="tv" id="BW1_DCI_DE_R" style="left:75.24%;top:42.45%"></span>
     <!-- ป้าย Technician ควรเข้าตรวจสอบ (tech-badge.js): left = กึ่งกลางตาราง · .up = เหนือตาราง (top = ขอบบน) / ไม่มี = ใต้ตาราง (top = ขอบล่าง) -->
-    <div class="tech" data-pair="BW1_DCE_NDE" data-name="DCE NDE" style="left:21.77%;top:59.96%" hidden></div>
-    <div class="tech" data-pair="BW1_DCI_DE" data-name="DCI DE" style="left:76.56%;top:59.96%" hidden></div>
+    <div class="tech" data-pair="BW1_DCE_NDE" data-name="DCE NDE" style="left:25.49%;top:43.62%" hidden></div>
+    <div class="tech" data-pair="BW1_DCI_DE" data-name="DCI DE" style="left:73.51%;top:43.62%" hidden></div>
   </div>
 
   <footer>

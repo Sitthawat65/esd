@@ -102,7 +102,8 @@
         if (ft && ft.offsetHeight) below = (ft.offsetHeight + parseFloat(getComputedStyle(ft).marginTop || 0)) * z;
         var avail = window.innerHeight - (r.top + window.scrollY) - below - 14 * z;
         var ratio = machine ? REF : img.naturalWidth / img.naturalHeight;
-        var w = Math.max(220, Math.min(+box.dataset.baseMax, (avail * ratio) / z));
+        var scale = parseFloat(st.getAttribute('data-card-scale')) || 1;   // page can ask for a smaller card (BELT 1/2)
+        var w = Math.max(220, Math.min(+box.dataset.baseMax, (avail * ratio) / z) * scale);
         if (Math.abs(box.offsetWidth - w) > 2 || !box.style.maxWidth) box.style.maxWidth = Math.round(w) + 'px';
         if (machine) {
           var cw = box.clientWidth, ch = Math.round(cw / REF);
