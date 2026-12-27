@@ -34,6 +34,7 @@ HERE       = pathlib.Path(__file__).resolve().parent
 REPO_DIR   = HERE.parent
 CONFIG     = HERE / "telegram_config.json"
 STATE      = HERE / ".telegram_alert_state.json"
+PAUSE      = HERE / ".telegram_pause.json"
 TEMPS_JSON = REPO_DIR / "temps.json"
 TZ = datetime.timezone(datetime.timedelta(hours=7))
 
@@ -121,6 +122,44 @@ def save_state(s):
         STATE.write_text(json.dumps(s, ensure_ascii=False, indent=2), encoding="utf-8")
     except Exception as e:
         print(f"(telegram) เขียน state ไม่ได้: {e}")
+
+
+# ---------------------------------------------------------------- หยุดส่งชั่วคราว
+# ปุ่มสีส้มบนเว็บ (หยุดปรับปรุง Server) -> หยุดทุกข้อความที่บอทส่งเอง จนกว่าจะกดปุ่มสีเขียว
+# คำสั่งหรือปุ่มที่คนกดเองยังตอบตามปกติ · อ่านไฟล์ไม่ได้ = ถือว่าไม่ได้หยุด (ให้เตือนไว้ก่อน)
+PAUSE_LANG, PAUSE_MARK = "eo", "ALERTS-PAUSED"    # ต้องตรงกับ .github/scripts/watchdog.py
+
+
+def paused():
+    """คืน {"since", "who"} ถ้าอยู่ระหว่างหยุดส่ง / None ถ้าส่งตามปกติ"""
+    try:
+        p = json.loads(PAUSE.read_text(encoding="utf-8"))
+        return p if p.get("since") else None
+    except Exception:
+        return None
+
+
+def set_paused(info):
+    """บันทึกสถานะหยุดส่ง (None = กลับมาส่ง) คืน True ถ้าบันทึกได้"""
+    tmp = PAUSE.with_suffix(".tmp")
+    for _ in range(5):                    # Windows: อีกโปรเซสอาจกำลังอ่านไฟล์อยู่ ลองใหม่ได้
+        try:
+            tmp.write_text(json.dumps(info or {}, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(PAUSE)
+            return True
+        except Exception as e:
+            err = e
+            time.sleep(0.2)
+    print(f"(telegram) บันทึกสถานะหยุดส่งไม่ได้: {err}")
+    return False
+
+
+def flag_watchdog(cfg, on):
+    """บอก watchdog บน GitHub ว่าหยุดส่งอยู่ไหม มันอ่านไฟล์ในเครื่องนี้ไม่ได้ และเครื่องนี้อาจถูกปิด
+    จึงฝากไว้ในคำอธิบายสั้นของบอทเฉพาะภาษา PAUSE_LANG ซึ่งผู้ใช้ภาษาอื่นไม่เห็น"""
+    r = call(cfg, "setMyShortDescription",
+             {"language_code": PAUSE_LANG, "short_description": PAUSE_MARK if on else ""})
+    return bool(r and r.get("ok"))
 
 
 # ---------------------------------------------------------------- Telegram API
@@ -217,7 +256,7 @@ def check_and_notify(data=None):
        ออกแบบให้ไม่ทำให้ตัวเรียกพังไม่ว่าเกิดอะไรขึ้น"""
     try:
         cfg = load_config()
-        if not cfg or not cfg.get("enabled"):
+        if not cfg or not cfg.get("enabled") or paused():
             return
         temps, _updated = read_temps(data)
         if not temps:

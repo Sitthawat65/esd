@@ -62,6 +62,10 @@ def hhmm(ts=None):
     return datetime.datetime.fromtimestamp(ts or time.time(), TZ).strftime("%H:%M")
 
 
+def dmyhm(ts):
+    return datetime.datetime.fromtimestamp(ts, TZ).strftime("%d/%m/%Y %H:%M")
+
+
 def lr(tag):
     """ชื่อจุดสำหรับข้อความแจ้งเตือน ใช้ L/R ให้ตรงกับตารางบนแผนภาพ"""
     return TA.label(tag).replace("(ซ้าย)", "(L)").replace("(ขวา)", "(R)")
@@ -196,6 +200,9 @@ def status_text(cfg):
     lines = [("🚨 มีจุดเกินเกณฑ์" if hot else "✅ ทุกจุดปกติ") + f" · เกณฑ์ {thr:.0f}°C",
              f"ข้อมูล ณ {t} น. · {len(temps)} จุด", ""]
     lines += [f"{'🔴' if v >= thr else '•'} {lr(tg)}  {v:.1f}°C" for tg, v in top]
+    p = TA.paused()
+    if p:
+        lines += ["", f"🛠 หยุดส่งแจ้งเตือนอัตโนมัติอยู่ ตั้งแต่ {dmyhm(p['since'])} น. โดย {p.get('who')}"]
     lines += ["", cfg["dashboard_url"]]
     return "\n".join(lines)
 
@@ -265,7 +272,7 @@ def handle_update(cfg, st, upd):
     # ปุ่มแจ้งปรับปรุง Server บนเว็บเปิดบอทด้วย "/start sv_stop" หรือ "/start sv_done"
     # ในแชทพิมพ์ "/server" (หยุดปรับปรุง) หรือ "/server done" (เสร็จแล้ว)
     if low.startswith("/server") or (low.startswith("/start") and arg in ("SV_STOP", "SV_DONE")):
-        server_notice(cfg, st, msg, "done" if arg in ("SV_DONE", "DONE") else "stop")
+        server_notice(cfg, msg, "done" if arg in ("SV_DONE", "DONE") else "stop")
         return True
 
     if low.startswith("/prisoft"):
@@ -309,8 +316,8 @@ def handle_update(cfg, st, upd):
                  "/status — ดูอุณหภูมิล่าสุดเดี๋ยวนี้\n"
                  "/reset — Reset Commu แยกเครื่องจักร เช่น /reset SPD\n"
                  "/prisoft — ปุ่มรีเซต Prisoft / แจ้งงาน PM\n"
-                 "/server — แจ้งทุกแชทว่าหยุดปรับปรุง/พัฒนา Server (1 ครั้ง)\n"
-                 "/server done — แจ้งทุกแชทว่าปรับปรุง Server เสร็จแล้ว (1 ครั้ง)\n"
+                 "/server — แจ้งหยุดปรับปรุง Server และหยุดส่งแจ้งเตือนทั้งหมด\n"
+                 "/server done — แจ้งปรับปรุงเสร็จ และกลับมาส่งแจ้งเตือน\n"
                  "/join — ให้แชท/กลุ่มนี้เริ่มรับข้อมูล\n"
                  "/leave — เลิกรับข้อมูลในแชทนี้\n\n"
                  f"ระบบส่งภาพอุณหภูมิทุก ~5 นาที และเตือนเมื่อมีจุดใดเกิน "
@@ -320,40 +327,54 @@ def handle_update(cfg, st, upd):
     return False
 
 
-SERVER_NOTICE_GAP = 10 * 60          # กดซ้ำภายในเท่านี้ไม่ส่งอีก (กันกด Start หลายที)
-
+STOP_EXPIRE_SEC = 10 * 60            # คำสั่งหยุดที่ค้างนานกว่านี้ไม่ทำแล้ว
 SERVER_NOTICES = {
-    "stop": "🛠️ หยุดปรับปรุง/พัฒนา Server",
+    "stop": "🛠 หยุดปรับปรุง/พัฒนา Server ชั่วคราว",
     "done": "✅ ปรับปรุง Server เสร็จแล้ว ใช้งานได้ตามปกติ",
 }
 
 
-def server_notice(cfg, st, msg, kind, now=None):
-    """แจ้งหยุดปรับปรุง / ปรับปรุงเสร็จ ไปทุกแชทที่ลงทะเบียนไว้ 1 ครั้งต่อการกด ไม่เตือนซ้ำ"""
+def server_notice(cfg, msg, kind, now=None):
+    """stop = แจ้ง 1 ครั้งแล้วหยุดทุกข้อความที่บอทส่งเอง · done = แจ้ง 1 ครั้งแล้วกลับมาส่งตามปกติ"""
     now = now or time.time()
     chat = (msg.get("chat") or {}).get("id")
     user = msg.get("from") or {}
     if not CR.allowed(cfg, chat, user.get("id")):
         send_msg(cfg, chat, "ขออภัย คุณยังไม่มีสิทธิ์แจ้งในระบบนี้")
         return
-    if now - float(msg.get("date") or now) > SERVER_NOTICE_GAP:
-        # บอทเพิ่งกลับมาทำงานแล้วเจอคำสั่งเก่าค้างอยู่ -> ไม่ส่งข่าวที่ล้าสมัย
-        send_msg(cfg, chat, "⌛ คำสั่งแจ้งปรับปรุง Server หมดอายุแล้ว ถ้ายังต้องการแจ้ง กรุณากดใหม่")
-        return
-    # กันซ้ำเฉพาะข้อความเดิม: หยุด -> เสร็จ -> หยุด ส่งได้ทันที ไม่ต้องรอ
-    prev = st.get("server_notice") or {}
-    last = prev.get("at", 0)
-    if prev.get("kind") == kind and now - last < SERVER_NOTICE_GAP:
-        send_msg(cfg, chat, f"แจ้งไปแล้วเมื่อ {hhmm(last)} น. — ไม่ส่งซ้ำ")
-        return
     who = user.get("first_name") or "ไม่ทราบชื่อ"
+    p = TA.paused()
+    if kind == "stop":
+        if p:
+            send_msg(cfg, chat, f"หยุดส่งอยู่แล้วตั้งแต่ {dmyhm(p['since'])} น. โดย {p.get('who')} — ไม่แจ้งซ้ำ\n"
+                                "ปรับปรุงเสร็จแล้วให้กดปุ่มสีเขียวบนเว็บ หรือพิมพ์ /server done")
+            return
+        if now - float(msg.get("date") or now) > STOP_EXPIRE_SEC:
+            # บอทเพิ่งกลับมาทำงานแล้วเจอคำสั่งหยุดเก่าค้างอยู่ -> ไม่ทำ ไม่งั้นการเตือนจะเงียบไปโดยไม่ตั้งใจ
+            send_msg(cfg, chat, "⌛ คำสั่งหยุดปรับปรุง Server หมดอายุแล้ว ถ้ายังต้องการ กรุณากดใหม่")
+            return
+        if not TA.set_paused({"since": now, "who": who}):
+            send_msg(cfg, chat, "❌ หยุดส่งไม่สำเร็จ กรุณากดใหม่")
+            return
+    else:
+        if not p:
+            send_msg(cfg, chat, "ระบบส่งแจ้งเตือนตามปกติอยู่แล้ว ไม่ได้หยุดไว้")
+            return
+        if not TA.set_paused(None):
+            send_msg(cfg, chat, "❌ กลับมาส่งไม่สำเร็จ ยังหยุดส่งอยู่ กรุณากดใหม่")
+            return
     sent = broadcast(cfg, f"{SERVER_NOTICES[kind]}\nเวลา {hhmm(now)} น. · แจ้งโดย {who}")
-    if not sent:
-        send_msg(cfg, chat, "❌ ส่งแจ้งเตือนไม่สำเร็จ กรุณากดใหม่")
+    if not sent and kind == "stop":
+        TA.set_paused(None)               # ไม่มีใครรู้ว่าหยุด -> ไม่หยุด
+        send_msg(cfg, chat, "❌ ส่งแจ้งเตือนไม่สำเร็จ จึงยังไม่หยุดส่ง กรุณากดใหม่")
         return
-    st["server_notice"] = {"kind": kind, "at": now}
+    if not TA.flag_watchdog(cfg, kind == "stop"):
+        send_msg(cfg, chat, "⚠️ แจ้งสถานะไปที่ตัวเฝ้าระบบบน GitHub ไม่สำเร็จ "
+                 + ("อาจยังมีข้อความเตือนว่าข้อมูลหยุดอัปเดต" if kind == "stop"
+                    else "ตัวเฝ้าระบบอาจยังเงียบอยู่ พิมพ์ /server แล้ว /server done เพื่อลองใหม่"))
     if str(chat) not in sent:             # สั่งจากแชทส่วนตัวที่ไม่ได้รับประกาศ -> บอกผลให้รู้
-        send_msg(cfg, chat, f"ส่งแจ้งเตือนแล้ว {len(sent)} แชท")
+        send_msg(cfg, chat, f"ส่งแจ้งเตือนแล้ว {len(sent)} แชท · "
+                 + ("หยุดส่งอัตโนมัติแล้ว" if kind == "stop" else "กลับมาส่งอัตโนมัติแล้ว"))
 
 
 PRISOFT_BUTTONS = {"inline_keyboard": [
@@ -508,6 +529,9 @@ def check_and_notify(data=None):
         # ถ้าไม่ได้เปิด listener ไว้ ให้เช็คปุ่มที่ถูกกดเองตรงนี้ (เปิดไว้ = ปล่อยให้ listener ทำ)
         if not listener_alive(load()):
             poll_updates(cfg)
+        if TA.paused():                   # เช็คหลังรับปุ่ม เพื่อให้ปุ่มสีเขียวปลดได้แม้ไม่มี listener
+            print("(alarm) หยุดส่งชั่วคราว — กำลังปรับปรุง Server")
+            return
 
         thr = float(cfg["threshold"])
         hot = sorted([(t, v) for t, v in temps.items() if v >= thr], key=lambda x: -x[1])

@@ -63,7 +63,7 @@ def main():
             # เตือนซ้ำได้ถี่กว่ารอบอัปเดต 5 นาที โดยใช้ค่าที่ตัวอัปเดตบันทึกไว้ล่าสุด
             # (อ่านสถานะสดหลัง long-poll เสมอ ตัวอัปเดตอาจเพิ่งเขียนทับไประหว่างนั้น)
             st = AL.touch(listener_seen=time.time())
-            if st.get("active") and not st.get("acked"):
+            if st.get("active") and not st.get("acked") and not TA.paused():
                 hot = [(t, v) for t, v in st.get("points", [])]
                 if hot:
                     AL.pump(cfg, st, hot)

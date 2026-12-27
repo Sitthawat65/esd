@@ -46,7 +46,27 @@ def telegram(text):
             print("watchdog: ส่งไม่สำเร็จ", cid, e)
 
 
+def paused():
+    """มีคนกด "หยุดปรับปรุง Server" ไว้ไหม — บอทฝากสถานะไว้ในคำอธิบายสั้นของตัวเอง
+    (flag_watchdog ใน updater/telegram_alert.py) ถามไม่ได้ = ถือว่าไม่ได้หยุด ให้เตือนไว้ก่อน"""
+    token = os.environ.get("TELEGRAM_TOKEN", "").strip()
+    if not token:
+        return False
+    try:
+        url = f"https://api.telegram.org/bot{token}/getMyShortDescription?language_code=eo"
+        with urllib.request.urlopen(url, timeout=20) as r:
+            d = json.loads(r.read().decode("utf-8"))
+        return (d.get("result") or {}).get("short_description") == "ALERTS-PAUSED"
+    except Exception as e:  # noqa: BLE001
+        print("watchdog: อ่านสถานะหยุดส่งไม่ได้:", type(e).__name__)
+        return False
+
+
 def main():
+    if paused():
+        print("watchdog: หยุดส่งชั่วคราว — กำลังปรับปรุง Server")
+        return
+
     # 1) อ่านไฟล์
     try:
         data = json.loads(TEMPS.read_text(encoding="utf-8"))

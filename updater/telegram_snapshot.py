@@ -437,6 +437,10 @@ def post_snapshots(cfg=None):
             return
         if not cfg.get("snapshot_enabled", True):
             return
+        import telegram_alert as TA
+        if TA.paused():
+            print("(snapshot) หยุดส่งชั่วคราว — กำลังปรับปรุง Server")
+            return
         chats = cfg.get("chat_ids") or []
         if not chats:
             return

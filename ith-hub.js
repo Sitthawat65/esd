@@ -267,7 +267,8 @@
           sv.className = 'rcsrv ' + n[0]; sv.target = '_blank'; sv.rel = 'noopener'; sv.hidden = true;
           sv.setAttribute('data-start', n[0]);
           sv.textContent = n[1];
-          sv.title = 'เปิด Telegram แล้วกด Start — บอทจะแจ้งทุกแชทที่ลงทะเบียนไว้ 1 ครั้ง';
+          sv.title = 'เปิด Telegram แล้วกด Start — บอทจะแจ้งทุกแชท 1 ครั้ง แล้ว' +
+            (n[0] === 'sv_stop' ? 'หยุดส่งทุกอย่างจนกว่าจะกดปุ่มสีเขียว' : 'กลับมาส่งแจ้งเตือนตามปกติ');
           bar.appendChild(sv);
         });
         var st = document.querySelector('.stage'); st.parentNode.insertBefore(bar, st);
