@@ -262,6 +262,11 @@ def handle_update(cfg, st, upd):
         commu_ask(cfg, chat, (msg.get("from") or {}).get("id"), arg[3:] if arg.startswith("RC_") else arg)
         return True
 
+    # ปุ่ม "แจ้งหยุดปรับปรุง Server" บนเว็บเปิดบอทด้วย "/start sv_stop" · ในแชทพิมพ์ "/server"
+    if low.startswith("/server") or (low.startswith("/start") and arg == "SV_STOP"):
+        server_notice(cfg, st, msg)
+        return True
+
     if low.startswith("/prisoft"):
         if int(chat) not in [int(c) for c in (cfg.get("chat_ids") or [])]:
             send_msg(cfg, chat, "ขออภัย สั่งงาน Prisoft ได้เฉพาะแชทที่ลงทะเบียนไว้")
@@ -303,6 +308,7 @@ def handle_update(cfg, st, upd):
                  "/status — ดูอุณหภูมิล่าสุดเดี๋ยวนี้\n"
                  "/reset — Reset Commu แยกเครื่องจักร เช่น /reset SPD\n"
                  "/prisoft — ปุ่มรีเซต Prisoft / แจ้งงาน PM\n"
+                 "/server — แจ้งทุกแชทว่าหยุดปรับปรุง/พัฒนา Server (1 ครั้ง)\n"
                  "/join — ให้แชท/กลุ่มนี้เริ่มรับข้อมูล\n"
                  "/leave — เลิกรับข้อมูลในแชทนี้\n\n"
                  f"ระบบส่งภาพอุณหภูมิทุก ~5 นาที และเตือนเมื่อมีจุดใดเกิน "
@@ -310,6 +316,35 @@ def handle_update(cfg, st, upd):
                  f"จนกว่าจะกดปุ่มรับทราบ")
         return True
     return False
+
+
+SERVER_NOTICE_GAP = 10 * 60          # กดซ้ำภายในเท่านี้ไม่ส่งอีก (กันกด Start หลายที)
+
+
+def server_notice(cfg, st, msg, now=None):
+    """แจ้ง "หยุดปรับปรุง/พัฒนา Server" ไปทุกแชทที่ลงทะเบียนไว้ 1 ครั้งต่อการกด ไม่เตือนซ้ำ"""
+    now = now or time.time()
+    chat = (msg.get("chat") or {}).get("id")
+    user = msg.get("from") or {}
+    if not CR.allowed(cfg, chat, user.get("id")):
+        send_msg(cfg, chat, "ขออภัย คุณยังไม่มีสิทธิ์แจ้งในระบบนี้")
+        return
+    if now - float(msg.get("date") or now) > SERVER_NOTICE_GAP:
+        # บอทเพิ่งกลับมาทำงานแล้วเจอคำสั่งเก่าค้างอยู่ -> ไม่ส่งข่าวที่ล้าสมัย
+        send_msg(cfg, chat, "⌛ คำสั่งแจ้งหยุดปรับปรุง Server หมดอายุแล้ว ถ้ายังต้องการแจ้ง กรุณากดใหม่")
+        return
+    last = st.get("server_notice_at", 0)
+    if now - last < SERVER_NOTICE_GAP:
+        send_msg(cfg, chat, f"แจ้งไปแล้วเมื่อ {hhmm(last)} น. — ไม่ส่งซ้ำ")
+        return
+    who = user.get("first_name") or "ไม่ทราบชื่อ"
+    sent = broadcast(cfg, f"🛠️ หยุดปรับปรุง/พัฒนา Server\nเวลา {hhmm(now)} น. · แจ้งโดย {who}")
+    if not sent:
+        send_msg(cfg, chat, "❌ ส่งแจ้งเตือนไม่สำเร็จ กรุณากดใหม่")
+        return
+    st["server_notice_at"] = now
+    if str(chat) not in sent:             # สั่งจากแชทส่วนตัวที่ไม่ได้รับประกาศ -> บอกผลให้รู้
+        send_msg(cfg, chat, f"✅ แจ้งหยุดปรับปรุง Server แล้ว {len(sent)} แชท")
 
 
 PRISOFT_BUTTONS = {"inline_keyboard": [

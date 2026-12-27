@@ -260,12 +260,24 @@
         var bar = document.createElement('div'); bar.id = 'rcbar';
         bar.appendChild(rcButton(null, '🔄 Reset Commu'));
         for (var k in RC) bar.appendChild(rcButton(k, RC[k]));
+        // Server maintenance notice: same route as Reset Commu, the bot checks who is asking and
+        // posts one message to the registered chats (server_notice in updater/telegram_alarm.py)
+        var sv = document.createElement('a');
+        sv.className = 'rcsrv'; sv.target = '_blank'; sv.rel = 'noopener'; sv.hidden = true;
+        sv.textContent = '🛠️ แจ้งหยุดปรับปรุง Server';
+        sv.title = 'เปิด Telegram แล้วกด Start — บอทจะแจ้งทุกแชทที่ลงทะเบียนไว้ 1 ครั้ง';
+        bar.appendChild(sv);
         var st = document.querySelector('.stage'); st.parentNode.insertBefore(bar, st);
       } else if (here && RC[here]) {
         var nv = document.querySelector('body > header .nav');
         if (nv) nv.insertBefore(rcButton(here, '🔄 Reset Commu'), nv.firstChild);
       }
       fit();
+    }
+    var srv = document.querySelector('.rcsrv'), bot = (tempsData && tempsData.bot) || '';
+    if (srv) {
+      srv.hidden = !/^\w+$/.test(bot);
+      if (!srv.hidden) srv.href = 'https://t.me/' + bot + '?start=sv_stop';
     }
     document.querySelectorAll('.rcbtn').forEach(function (b) {
       var err = statusOfMachine(b.getAttribute('data-rc')) === 'err';
