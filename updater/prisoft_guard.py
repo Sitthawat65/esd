@@ -145,11 +145,19 @@ def human_dur(sec):
 
 
 # ------------------------------------------------------------------ Telegram
+_asker = None          # แชทของคนที่กำลังสั่งงานอยู่ — ระหว่างหยุดส่ง (TA.paused) ตอบเฉพาะแชทนี้
+
+
 def tg_broadcast(cfg, text, markup=None):
     out = {}
     if not cfg:
         return out
-    for chat in cfg.get("chat_ids") or []:
+    chats = cfg.get("chat_ids") or []
+    if TA.paused():
+        chats = [_asker] if _asker else []
+        if not chats:
+            log("paused, not sent: " + text.splitlines()[0])
+    for chat in chats:
         body = {"chat_id": chat, "text": text[:4000], "disable_web_page_preview": True}
         if markup:
             body["reply_markup"] = markup
@@ -160,6 +168,8 @@ def tg_broadcast(cfg, text, markup=None):
 
 
 def tg_edit(cfg, msgs, text):
+    if TA.paused() and not _asker:
+        return
     for chat, mid in (msgs or {}).items():
         TA.call(cfg, "editMessageText", {"chat_id": int(chat), "message_id": mid,
                                          "text": text[:4000], "disable_web_page_preview": True})
@@ -388,6 +398,10 @@ def do_reset(cfg, s, st, who):
 
 def tell(cfg, text, chat=None):
     """แจ้งทุกแชทที่ลงทะเบียน + คนที่สั่งจากแชทส่วนตัว (ซึ่งอาจไม่ได้ลงทะเบียน)"""
+    if TA.paused():
+        if chat and cfg:
+            TA.call(cfg, "sendMessage", {"chat_id": chat, "text": text[:4000]})
+        return
     tg_broadcast(cfg, text)
     if chat and cfg and int(chat) not in [int(c) for c in (cfg.get("chat_ids") or [])]:
         TA.call(cfg, "sendMessage", {"chat_id": chat, "text": text[:4000]})
@@ -401,7 +415,7 @@ def commu_reset(cfg, s, st, key, who, chat):
         tell(cfg, f"⏳ เพิ่งรีเซต Prisoft ไปเมื่อ {hhmm(last)} น. จึงไม่รีเซตซ้ำ\n"
                   f"กำลังรอดูค่าของ {CR.name(key)} · สั่งโดย {who}", chat)
     elif not do_reset(cfg, s, st, f"{who} (Reset Commu {CR.name(key)})"):
-        if chat and int(chat) not in [int(c) for c in ((cfg or {}).get("chat_ids") or [])]:
+        if chat and not TA.paused() and int(chat) not in [int(c) for c in ((cfg or {}).get("chat_ids") or [])]:
             TA.call(cfg, "sendMessage", {"chat_id": chat, "text": "❌ รีเซต Prisoft ไม่สำเร็จ — ต้องดูที่เครื่อง PRISOFT-SERVER"})
         return
     else:
@@ -431,6 +445,15 @@ def check_commu(cfg, st):
 
 
 def handle_request(cfg, s, st):
+    global _asker
+    _asker = (load_json(REQUEST, None) or {}).get("chat")
+    try:
+        _handle_request(cfg, s, st)
+    finally:
+        _asker = None
+
+
+def _handle_request(cfg, s, st):
     req = load_json(REQUEST, None)
     if not req:
         return
@@ -559,11 +582,17 @@ def check_data(cfg, s, st, up):
         st["pm"]["saw_stale"] = True
         return                                         # งาน PM -> เงียบจนกว่าค่ากลับมา
 
+    if TA.paused():
+        # กำลังปรับปรุง Server: ถามไม่ได้ จึงไม่รีเซตเองด้วย และเริ่มนับเวลารอคำตอบใหม่หลังกลับมาส่ง
+        st["quiet_until"] = now()
+        return
+
     lost = now() - st["stale_since"]
+    waited = now() - max(st["stale_since"], float(st.get("quiet_until", 0)))
     if not st.get("prompted_at") or (now() - st["prompted_at"] > s["reprompt_minutes"] * 60
                                      and st.get("answered") in (None, "ignore")):
         auto = s["auto_reset_minutes"]
-        tail = (f"\n\nถ้าไม่มีใครกดภายใน ~{max(1, minutes(auto * 60 - lost))} นาที ระบบจะรีเซตให้เอง"
+        tail = (f"\n\nถ้าไม่มีใครกดภายใน ~{max(1, minutes(auto * 60 - waited))} นาที ระบบจะรีเซตให้เอง"
                 if auto and not st.get("auto_reset_done") and st.get("answered") != "ignore" else "")
         backend = "ทำงานอยู่" if backend_ok(s) else "ไม่ทำงาน"
         st["prompt_msgs"] = tg_broadcast(
@@ -574,7 +603,7 @@ def check_data(cfg, s, st, up):
         return
 
     auto = s["auto_reset_minutes"]
-    if auto and lost >= auto * 60 and not st.get("auto_reset_done") and st.get("answered") is None \
+    if auto and waited >= auto * 60 and not st.get("auto_reset_done") and st.get("answered") is None \
             and now() - float(st.get("last_reset", 0)) > 30 * 60:
         st["auto_reset_done"] = True
         log("no answer -> auto reset")
