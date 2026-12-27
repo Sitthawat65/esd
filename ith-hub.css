@@ -184,9 +184,11 @@ table.temps thead th .ithstat.on-tabs{position:static;vertical-align:middle;marg
 .rcbtn.rcall{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
 .rcbtn.rcall:hover{background:#1e40af;border-color:#1e40af;color:#fff}
 :root[data-theme="light"] .rcbtn.rcall{background:#2563eb;border-color:#2563eb;color:#fff}
-/* แจ้งหยุดปรับปรุง Server (home) */
+/* แจ้งหยุดปรับปรุง / ปรับปรุงเสร็จ Server (home) */
 .rcsrv{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 15px;border-radius:999px;border:1px solid #f59e0b;background:#f59e0b;color:#1f1300;font:700 13px "Segoe UI",Tahoma,sans-serif;white-space:nowrap;text-decoration:none}
 .rcsrv:hover{background:#fbbf24;border-color:#fbbf24}
+.rcsrv.sv_done{background:#22c55e;border-color:#22c55e;color:#04210f}
+.rcsrv.sv_done:hover{background:#4ade80;border-color:#4ade80}
 .rcsrv[hidden]{display:none}
 @media (max-width:640px){.rcsrv{min-height:40px}}
 #rcPick{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}

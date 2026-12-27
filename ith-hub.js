@@ -260,13 +260,16 @@
         var bar = document.createElement('div'); bar.id = 'rcbar';
         bar.appendChild(rcButton(null, '🔄 Reset Commu'));
         for (var k in RC) bar.appendChild(rcButton(k, RC[k]));
-        // Server maintenance notice: same route as Reset Commu, the bot checks who is asking and
+        // Server maintenance notices (stop / finished): same route as Reset Commu, the bot checks who is asking and
         // posts one message to the registered chats (server_notice in updater/telegram_alarm.py)
-        var sv = document.createElement('a');
-        sv.className = 'rcsrv'; sv.target = '_blank'; sv.rel = 'noopener'; sv.hidden = true;
-        sv.textContent = '🛠️ แจ้งหยุดปรับปรุง Server';
-        sv.title = 'เปิด Telegram แล้วกด Start — บอทจะแจ้งทุกแชทที่ลงทะเบียนไว้ 1 ครั้ง';
-        bar.appendChild(sv);
+        [['sv_stop', '🛠️ แจ้งหยุดปรับปรุง Server'], ['sv_done', '✅ แจ้งปรับปรุง Server เสร็จแล้ว']].forEach(function (n) {
+          var sv = document.createElement('a');
+          sv.className = 'rcsrv ' + n[0]; sv.target = '_blank'; sv.rel = 'noopener'; sv.hidden = true;
+          sv.setAttribute('data-start', n[0]);
+          sv.textContent = n[1];
+          sv.title = 'เปิด Telegram แล้วกด Start — บอทจะแจ้งทุกแชทที่ลงทะเบียนไว้ 1 ครั้ง';
+          bar.appendChild(sv);
+        });
         var st = document.querySelector('.stage'); st.parentNode.insertBefore(bar, st);
       } else if (here && RC[here]) {
         var nv = document.querySelector('body > header .nav');
@@ -274,11 +277,11 @@
       }
       fit();
     }
-    var srv = document.querySelector('.rcsrv'), bot = (tempsData && tempsData.bot) || '';
-    if (srv) {
-      srv.hidden = !/^\w+$/.test(bot);
-      if (!srv.hidden) srv.href = 'https://t.me/' + bot + '?start=sv_stop';
-    }
+    var bot = (tempsData && tempsData.bot) || '';
+    document.querySelectorAll('.rcsrv').forEach(function (a) {
+      a.hidden = !/^\w+$/.test(bot);
+      if (!a.hidden) a.href = 'https://t.me/' + bot + '?start=' + a.getAttribute('data-start');
+    });
     document.querySelectorAll('.rcbtn').forEach(function (b) {
       var err = statusOfMachine(b.getAttribute('data-rc')) === 'err';
       b.classList.toggle('err', err);
