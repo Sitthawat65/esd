@@ -262,9 +262,10 @@ def handle_update(cfg, st, upd):
         commu_ask(cfg, chat, (msg.get("from") or {}).get("id"), arg[3:] if arg.startswith("RC_") else arg)
         return True
 
-    # ปุ่ม "แจ้งหยุดปรับปรุง Server" บนเว็บเปิดบอทด้วย "/start sv_stop" · ในแชทพิมพ์ "/server"
-    if low.startswith("/server") or (low.startswith("/start") and arg == "SV_STOP"):
-        server_notice(cfg, st, msg)
+    # ปุ่มแจ้งปรับปรุง Server บนเว็บเปิดบอทด้วย "/start sv_stop" หรือ "/start sv_done"
+    # ในแชทพิมพ์ "/server" (หยุดปรับปรุง) หรือ "/server done" (เสร็จแล้ว)
+    if low.startswith("/server") or (low.startswith("/start") and arg in ("SV_STOP", "SV_DONE")):
+        server_notice(cfg, st, msg, "done" if arg in ("SV_DONE", "DONE") else "stop")
         return True
 
     if low.startswith("/prisoft"):
@@ -309,6 +310,7 @@ def handle_update(cfg, st, upd):
                  "/reset — Reset Commu แยกเครื่องจักร เช่น /reset SPD\n"
                  "/prisoft — ปุ่มรีเซต Prisoft / แจ้งงาน PM\n"
                  "/server — แจ้งทุกแชทว่าหยุดปรับปรุง/พัฒนา Server (1 ครั้ง)\n"
+                 "/server done — แจ้งทุกแชทว่าปรับปรุง Server เสร็จแล้ว (1 ครั้ง)\n"
                  "/join — ให้แชท/กลุ่มนี้เริ่มรับข้อมูล\n"
                  "/leave — เลิกรับข้อมูลในแชทนี้\n\n"
                  f"ระบบส่งภาพอุณหภูมิทุก ~5 นาที และเตือนเมื่อมีจุดใดเกิน "
@@ -320,9 +322,14 @@ def handle_update(cfg, st, upd):
 
 SERVER_NOTICE_GAP = 10 * 60          # กดซ้ำภายในเท่านี้ไม่ส่งอีก (กันกด Start หลายที)
 
+SERVER_NOTICES = {
+    "stop": "🛠️ หยุดปรับปรุง/พัฒนา Server",
+    "done": "✅ ปรับปรุง Server เสร็จแล้ว ใช้งานได้ตามปกติ",
+}
 
-def server_notice(cfg, st, msg, now=None):
-    """แจ้ง "หยุดปรับปรุง/พัฒนา Server" ไปทุกแชทที่ลงทะเบียนไว้ 1 ครั้งต่อการกด ไม่เตือนซ้ำ"""
+
+def server_notice(cfg, st, msg, kind, now=None):
+    """แจ้งหยุดปรับปรุง / ปรับปรุงเสร็จ ไปทุกแชทที่ลงทะเบียนไว้ 1 ครั้งต่อการกด ไม่เตือนซ้ำ"""
     now = now or time.time()
     chat = (msg.get("chat") or {}).get("id")
     user = msg.get("from") or {}
@@ -331,20 +338,22 @@ def server_notice(cfg, st, msg, now=None):
         return
     if now - float(msg.get("date") or now) > SERVER_NOTICE_GAP:
         # บอทเพิ่งกลับมาทำงานแล้วเจอคำสั่งเก่าค้างอยู่ -> ไม่ส่งข่าวที่ล้าสมัย
-        send_msg(cfg, chat, "⌛ คำสั่งแจ้งหยุดปรับปรุง Server หมดอายุแล้ว ถ้ายังต้องการแจ้ง กรุณากดใหม่")
+        send_msg(cfg, chat, "⌛ คำสั่งแจ้งปรับปรุง Server หมดอายุแล้ว ถ้ายังต้องการแจ้ง กรุณากดใหม่")
         return
-    last = st.get("server_notice_at", 0)
-    if now - last < SERVER_NOTICE_GAP:
+    # กันซ้ำเฉพาะข้อความเดิม: หยุด -> เสร็จ -> หยุด ส่งได้ทันที ไม่ต้องรอ
+    prev = st.get("server_notice") or {}
+    last = prev.get("at", 0)
+    if prev.get("kind") == kind and now - last < SERVER_NOTICE_GAP:
         send_msg(cfg, chat, f"แจ้งไปแล้วเมื่อ {hhmm(last)} น. — ไม่ส่งซ้ำ")
         return
     who = user.get("first_name") or "ไม่ทราบชื่อ"
-    sent = broadcast(cfg, f"🛠️ หยุดปรับปรุง/พัฒนา Server\nเวลา {hhmm(now)} น. · แจ้งโดย {who}")
+    sent = broadcast(cfg, f"{SERVER_NOTICES[kind]}\nเวลา {hhmm(now)} น. · แจ้งโดย {who}")
     if not sent:
         send_msg(cfg, chat, "❌ ส่งแจ้งเตือนไม่สำเร็จ กรุณากดใหม่")
         return
-    st["server_notice_at"] = now
+    st["server_notice"] = {"kind": kind, "at": now}
     if str(chat) not in sent:             # สั่งจากแชทส่วนตัวที่ไม่ได้รับประกาศ -> บอกผลให้รู้
-        send_msg(cfg, chat, f"✅ แจ้งหยุดปรับปรุง Server แล้ว {len(sent)} แชท")
+        send_msg(cfg, chat, f"ส่งแจ้งเตือนแล้ว {len(sent)} แชท")
 
 
 PRISOFT_BUTTONS = {"inline_keyboard": [
