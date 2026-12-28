@@ -29,8 +29,7 @@
   function bkk() { return new Date(Date.now() + 7 * 3600e3); }      // อ่านด้วย getUTC* = เวลาไทย
   function autoTheme() {
     var d = bkk(), y = d.getUTCFullYear(), md = (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
-    if (md >= 1210 && md <= 1227) return 'xmas';                    // 10–27 ธ.ค.
-    if (md >= 1228 || md <= 107) return 'newyear';                  // 28 ธ.ค. – 7 ม.ค.
+    if (md >= 1210 || md <= 107) return 'xmas';                     // 10 ธ.ค. – 7 ม.ค. (ใช้คลุมช่วงปีใหม่ด้วย ธีมปีใหม่ยังเลือกเองได้จากปุ่ม)
     if (CNY[y]) {                                                   // ก่อนตรุษจีน 7 วัน ถึงหลัง 3 วัน
       var diff = (Date.UTC(y, d.getUTCMonth(), d.getUTCDate()) - Date.parse(y + '-' + CNY[y] + 'T00:00:00Z')) / 864e5;
       if (diff >= -7 && diff <= 3) return 'cny';
