@@ -6,13 +6,14 @@
    - ของตกแต่งอยู่ "หลัง" การ์ดและตัวหนังสือทั้งหมด ไม่บังค่าอุณหภูมิ และกดทะลุได้
    - ไม่แสดงตอนพิมพ์ / หยุดเคลื่อนไหวเมื่อสลับแท็บ หรือเครื่องตั้งค่า "ลดการเคลื่อนไหว"
    - ดูตัวอย่าง: ต่อท้าย URL ด้วย ?festival=xmas | newyear | cny | songkran | halloween | off
+   รูปตกแต่ง 3 มิติอยู่ในโฟลเดอร์ festival/
    แก้ช่วงวันที่ได้ที่ autoTheme() ด้านล่าง
    ============================================================ */
 (function () {
   'use strict';
   if (window.ITHFEST) return;
 
-  var KEY = 'ith_festival';
+  var KEY = 'ith_festival', DIR = 'festival/';
   var NAMES = {
     newyear:   ['🎆', 'ปีใหม่'],
     xmas:      ['🎄', 'คริสต์มาส'],
@@ -52,11 +53,12 @@
 
   /* ---------------- สไตล์ ---------------- */
   var CSS = ''
-    + 'body.fst-on{isolation:isolate}body.fst-on::before{display:none!important}'
+    + 'body.fst-on{isolation:isolate}body.fst-on::before{display:none!important}body.fst-on>.stage{border-radius:14px;overflow:hidden}'
     + '.fst-bg,.fst-fg{position:fixed;left:0;top:0;overflow:hidden;pointer-events:none;margin:0;padding:0}'
     + '.fst-bg{z-index:-1}.fst-fg{z-index:40}'
     + '.fst-bg canvas,.fst-fg canvas,.fst-tint{position:absolute;left:0;top:0;width:100%;height:100%}'
-    + '.fst-bg svg{position:absolute;display:block;overflow:visible}'
+    + '.fst-bg svg{position:absolute;display:block;overflow:visible}.fst-bg img{position:absolute;display:block;max-width:none;border:0}'
+    + '.fst-bg .hg{animation:fst-sw 7s ease-in-out infinite;transform-origin:50% 0}.fst-bg .h2{animation-delay:-3s}'
     + '.fst-msg{position:absolute;left:0;text-align:center;font-family:"Segoe UI",Tahoma,"Sarabun",sans-serif;line-height:1.35}'
     + '.fst-msg b{display:block;font-size:1.25em;letter-spacing:.02em}.fst-msg span{display:block;font-size:.86em;opacity:.85}'
     + '.fst-msg i{display:block;font-style:normal;font-weight:700;font-size:1.3em;font-variant-numeric:tabular-nums}'
@@ -81,31 +83,17 @@
     +   'font-size:14px;line-height:1.5}.fst-luck b{display:block;font-size:24px;letter-spacing:.12em;color:#ffd667}.fst-luck[hidden]{display:none}'
     /* การเคลื่อนไหว */
     + '@keyframes fst-tw{0%,100%{opacity:1}50%{opacity:.25}}'
-    + '@keyframes fst-sw{0%,100%{transform:rotate(-3.5deg)}50%{transform:rotate(3.5deg)}}'
+    + '@keyframes fst-sw{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}'
     + '@keyframes fst-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}'
-    + '@keyframes fst-wave{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(13deg)}}'
     + '.fst-bg .tw{animation:fst-tw 2.4s ease-in-out infinite}.fst-bg .t2{animation-delay:-.8s}.fst-bg .t3{animation-delay:-1.6s}'
-    + '.fst-bg .sw{animation:fst-sw 5s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0}.fst-bg .s2{animation-delay:-2.2s}'
     + '.fst-bg .bob{animation:fst-bob 4s ease-in-out infinite}'
-    + '.fst-bg .wv{animation:fst-wave 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:0 100%}'
     + '@keyframes fst-fly{0%{transform:translate(var(--x0),0)}28%,100%{transform:translate(var(--x1),-60px)}}'
     + '.fst-fly{animation:fst-fly 46s linear infinite}'
     + '.fst-still *{animation:none!important}.fst-still .fst-fly{display:none!important}'
     + '@media (max-width:899px){.fst-ui>button{opacity:.6}}'
     + '@media print{.fst-bg,.fst-fg,.fst-ui{display:none!important}}';
 
-  /* ---------------- ชิ้นส่วนภาพ (SVG) ---------------- */
-  function gift(x, y, w, h, c, r) {          // กล่องของขวัญ (x,y = มุมซ้ายล่าง)
-    var t = y - h, m = x + w / 2, k = w * .1;
-    return '<rect x="' + x + '" y="' + t + '" width="' + w + '" height="' + h + '" rx="2" fill="' + c + '"/>'
-      + '<rect x="' + (m + k) + '" y="' + t + '" width="' + (w / 2 - k) + '" height="' + h + '" fill="#000" opacity=".12"/>'
-      + '<rect x="' + (m - k) + '" y="' + t + '" width="' + 2 * k + '" height="' + h + '" fill="' + r + '"/>'
-      + '<rect x="' + (x - 2) + '" y="' + (t - 1) + '" width="' + (w + 4) + '" height="' + h * .22 + '" rx="2" fill="' + c + '"/>'
-      + '<rect x="' + (x - 2) + '" y="' + (t - 1) + '" width="' + (w + 4) + '" height="' + h * .22 + '" rx="2" fill="#fff" opacity=".14"/>'
-      + '<rect x="' + (m - k) + '" y="' + (t - 1) + '" width="' + 2 * k + '" height="' + h * .22 + '" fill="' + r + '"/>'
-      + '<path d="M' + m + ' ' + t + 'q-' + w * .34 + ' -' + w * .06 + ' -' + w * .3 + ' -' + w * .24 + 'q' + w * .16 + ' -' + w * .12 + ' ' + w * .3 + ' ' + w * .24
-      + 'q' + w * .14 + ' -' + w * .36 + ' ' + w * .3 + ' -' + w * .24 + 'q' + w * .04 + ' ' + w * .18 + ' -' + w * .3 + ' ' + w * .24 + 'z" fill="' + r + '"/>';
-  }
+  /* ---------------- ชิ้นส่วนภาพ (SVG) — ภาพหลักเป็นไฟล์ .webp ---------------- */
   function star(x, y, r, c, cls) {
     var p = '';
     for (var i = 0; i < 10; i++) {
@@ -114,181 +102,16 @@
     }
     return '<path d="' + p + 'z" fill="' + c + '" class="' + (cls || '') + '"/>';
   }
-  var SNOW = '<path d="M-34 302Q10 262 104 268T274 302z" fill="#dfeaf6"/><path d="M-26 302Q50 274 140 282T266 302z" fill="#f7fbff"/>';
-
-  function tree() {
-    var s = SNOW + '<rect x="108" y="244" width="24" height="34" rx="3" fill="#6b4226"/>', i;
-    var tiers = [[254, 88, 172], [206, 72, 128], [160, 54, 88], [116, 36, 48]];   // ฐาน, ครึ่งกว้าง, ยอด
-    for (i = 0; i < 4; i++) {
-      var b = tiers[i][0], w = tiers[i][1], t = tiers[i][2], c = ['#0f5a35', '#13693e', '#187a48', '#1f8b53'][i];
-      s += '<path d="M120 ' + t + 'Q' + (120 + w * .42) + ' ' + (b - 26) + ' ' + (120 + w) + ' ' + b
-        + 'q-' + w * .2 + ' 9 -' + w * .4 + ' 1t-' + w * .4 + ' 3t-' + w * .4 + ' 0t-' + w * .4 + ' -3t-' + w * .4 + ' -1Q'
-        + (120 - w * .42) + ' ' + (b - 26) + ' 120 ' + t + 'z" fill="' + c + '"/>'
-        + '<path d="M120 ' + t + 'Q' + (120 + w * .42) + ' ' + (b - 26) + ' ' + (120 + w) + ' ' + b + 'q-' + w * .2 + ' 9 -' + w * .4 + ' 1Q' + (120 + w * .3) + ' ' + (b - 30) + ' 120 ' + t + 'z" fill="#fff" opacity=".10"/>'
-        + '<path d="M' + (120 - w) + ' ' + b + 'q' + w * .2 + ' -14 ' + w * .32 + ' -22q-' + w * .02 + ' 14 -' + w * .32 + ' 22z" fill="#f4faff" opacity=".9"/>'
-        + '<path d="M' + (120 + w) + ' ' + b + 'q-' + w * .2 + ' -14 -' + w * .32 + ' -22q' + w * .02 + ' 14 ' + w * .32 + ' 22z" fill="#f4faff" opacity=".9"/>';
-    }
-    // สายไฟกับลูกบอล
-    [[88, 104, 150], [70, 148, 172], [54, 194, 188], [40, 240, 202]].forEach(function (g, k) {
-      s += '<path d="M' + g[0] + ' ' + g[1] + 'Q120 ' + (g[1] + 20) + ' ' + g[2] + ' ' + (g[1] - 8) + '" fill="none" stroke="#f3d27a" stroke-width="1.6" opacity=".7"/>';
-      var n = 3 + k;
-      for (var j = 0; j <= n; j++) {
-        var q = j / n, x = (1 - q) * (1 - q) * g[0] + 2 * q * (1 - q) * 120 + q * q * g[2],
-            y = (1 - q) * (1 - q) * g[1] + 2 * q * (1 - q) * (g[1] + 20) + q * q * (g[1] - 8),
-            col = ['#ffd24a', '#ff5a4f', '#5cc8ff', '#ff9ad5'][(j + k) % 4], cl = 'tw t' + (1 + (j + k) % 3);
-        s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="7" fill="' + col + '" opacity=".22"/><circle class="' + cl + '" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.2" fill="' + col + '"/>';
-      }
-    });
-    [[104, 134, '#d8322b'], [138, 178, '#e9b53a'], [90, 176, '#d8322b'], [112, 224, '#e9b53a'], [160, 226, '#d8322b'], [72, 226, '#3d8fe0']].forEach(function (o) {
-      s += '<circle cx="' + o[0] + '" cy="' + o[1] + '" r="6.5" fill="' + o[2] + '"/><circle cx="' + (o[0] - 2) + '" cy="' + (o[1] - 2.4) + '" r="1.8" fill="#fff" opacity=".75"/>';
-    });
-    s += '<circle cx="120" cy="44" r="22" fill="#ffd95e" opacity=".22" class="tw"/>' + star(120, 44, 15, '#ffd23f');
-    return s + gift(18, 288, 42, 32, '#c62828', '#f3cf63') + gift(150, 290, 50, 38, '#1c6fb8', '#fff') + gift(188, 292, 34, 26, '#e0a82e', '#b3202a') + gift(64, 294, 32, 24, '#f1ede2', '#c62828');
-  }
-
-  function santa() {
-    return SNOW
-      // ถุงของขวัญ
-      + gift(176, 178, 24, 22, '#2f9e5b', '#ffe08a') + gift(198, 184, 20, 24, '#2b7fd0', '#fff')
-      + '<path d="M164 280Q150 224 176 184Q198 172 218 184Q246 230 232 280z" fill="#9a6a3c"/><path d="M204 180Q236 226 218 280H232Q246 230 218 184z" fill="#000" opacity=".14"/>'
-      + '<path d="M172 188Q196 200 221 187" stroke="#e8c987" stroke-width="5" fill="none" stroke-linecap="round"/>'
-      // ขาและรองเท้า
-      + '<path d="M84 238h30v36H84zM120 238h30v36h-30z" fill="#b51f24"/><path d="M80 266h36v20H70q0-14 10-16zM118 266h36q10 4 10 20h-46z" fill="#23211f"/>'
-      + '<rect x="80" y="260" width="36" height="9" rx="4.5" fill="#fff"/><rect x="118" y="260" width="36" height="9" rx="4.5" fill="#fff"/>'
-      // แขนโบก (ซ้ายของภาพ)
-      + '<g class="wv" style="transform-origin:100% 100%"><path d="M76 186Q52 172 40 140l18-9Q70 154 94 164z" fill="#cf2a2a"/><path d="M36 142l24-13-5-10-25 13z" fill="#fff"/><circle cx="40" cy="116" r="11.5" fill="#2c7a4b"/><path d="M49 118q9-1 8 6-5 5-11 1z" fill="#2c7a4b"/></g>'
-      // ตัวเสื้อ
-      + '<path d="M72 250Q60 192 86 156H150Q176 192 164 250z" fill="#d42d2d"/><path d="M130 156h20q26 36 14 94h-20q10-50-14-94z" fill="#000" opacity=".1"/>'
-      + '<rect x="110" y="156" width="15" height="94" fill="#fff"/><rect x="66" y="240" width="104" height="13" rx="6.5" fill="#fff"/>'
-      + '<rect x="68" y="212" width="100" height="14" fill="#23211f"/><rect x="104" y="208" width="27" height="22" rx="3" fill="#f2c14b"/><rect x="110" y="213" width="15" height="12" fill="#23211f"/>'
-      // แขนจับถุง
-      + '<path d="M146 164Q176 172 186 196l-16 12Q158 190 140 188z" fill="#c02626"/><path d="M190 192l-20 16 6 8 21-16z" fill="#fff"/><circle cx="190" cy="209" r="10" fill="#2c7a4b"/>'
-      // หน้า หนวด หมวก
-      + '<circle cx="118" cy="122" r="31" fill="#ffd9bf"/>'
-      + '<path d="M84 120Q80 186 118 194Q156 186 152 120Q146 138 134 136Q118 128 102 136Q90 138 84 120z" fill="#fff"/><path d="M118 137q-16-9-27 5 13 9 27 1 14 8 27-1-11-14-27-5z" fill="#eef3f8"/>'
-      + '<path d="M111 150q7 6 14 0z" fill="#b5413c"/><circle cx="118" cy="131" r="5.5" fill="#f0a58c"/><circle cx="106" cy="119" r="3" fill="#2b2420"/><circle cx="130" cy="119" r="3" fill="#2b2420"/>'
-      + '<circle cx="98" cy="128" r="5" fill="#f58d7d" opacity=".5"/><circle cx="138" cy="128" r="5" fill="#f58d7d" opacity=".5"/>'
-      + '<path d="M84 106Q92 58 130 60Q160 64 172 98Q160 92 152 94L152 106z" fill="#d42d2d"/><path d="M130 60q30 4 42 38-12-6-20-4-4-22-22-34z" fill="#000" opacity=".12"/>'
-      + '<circle cx="172" cy="102" r="10" fill="#fff"/><rect x="79" y="98" width="78" height="16" rx="8" fill="#fff"/>'
-      + gift(10, 290, 40, 30, '#2f9e5b', '#ffe08a') + gift(48, 294, 28, 22, '#c62828', '#fff');
-  }
-
-  function sleigh() {
-    function deer(x, y) {
-      return '<g transform="translate(' + x + ' ' + y + ')"><path d="M4 16Q18 8 34 12L42 0Q50-2 54 5L46 9L40 24Q26 28 12 25z" fill="#9a6a42"/>'
-        + '<path d="M10 23L0 34M14 24L10 36M34 23L46 32M31 24L38 37" stroke="#7a5030" stroke-width="3" stroke-linecap="round"/>'
-        + '<path d="M43 0Q38-8 32-9M40-5l-1-7M46-1Q46-9 42-14M46-7l5-5" stroke="#d9b98e" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="54" cy="4" r="2.4" fill="#ff4238"/></g>';
-    }
-    return '<path d="M74 34Q130 22 262 14" stroke="#c9a24a" stroke-width="1.4" fill="none"/>' + deer(110, 16) + deer(164, 10) + deer(218, 4)
-      + '<path d="M4 20Q0 48 22 50H66Q82 48 84 28L72 34Q66 38 56 36H30Q16 34 14 18z" fill="#c62828"/><path d="M4 20l10-2q2 16 16 18h26" stroke="#f3cf63" stroke-width="2" fill="none"/>'
-      + '<path d="M6 58H76Q92 58 92 44M24 50v8M60 50v8" stroke="#f3cf63" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
-      + '<path d="M12 34Q8 12 24 10Q38 12 32 36z" fill="#8a5c33"/><path d="M38 36Q36 18 48 16Q60 18 60 36z" fill="#d42d2d"/><circle cx="49" cy="11" r="6" fill="#ffd9bf"/><path d="M43 12q6 12 12 0 0 11-6 12-6-1-6-12z" fill="#fff"/><path d="M42 9Q46-2 54 2L58 10z" fill="#d42d2d"/><circle cx="59" cy="10" r="2.4" fill="#fff"/>';
-  }
-
   function year() {
     var d = bkk(), y = d.getUTCFullYear();
     return d.getUTCMonth() > 5 ? y + 1 : y;
   }
-  var GOLD = '<defs><linearGradient id="fstG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".45" stop-color="#f0be45"/><stop offset="1" stop-color="#b57a16"/></linearGradient></defs>';
-  function balloon(x, y, r, c, len) {
-    return '<path d="M' + x + ' ' + (y + r * 1.2) + 'q8 ' + len / 2 + ' 0 ' + len + '" stroke="#a9b7cc" stroke-width="1.2" fill="none"/><path d="M' + (x - 4) + ' ' + (y + r * 1.3) + 'l4-6 4 6z" fill="' + c + '"/>'
-      + '<ellipse cx="' + x + '" cy="' + y + '" rx="' + r + '" ry="' + r * 1.2 + '" fill="' + c + '"/><ellipse cx="' + (x - r * .35) + '" cy="' + (y - r * .5) + '" rx="' + r * .18 + '" ry="' + r * .32 + '" fill="#fff" opacity=".6"/>';
-  }
-  function nyLeft() {
-    var y = String(year());
-    return GOLD + '<g font-family="Georgia,\'Times New Roman\',serif" font-weight="700" font-size="132" text-anchor="middle" fill="url(#fstG)" stroke="#8a5a10" stroke-width="1.5">'
-      + '<text x="120" y="176">' + y.slice(0, 2) + '</text><text x="120" y="284">' + y.slice(2) + '</text></g>'
-      + star(30, 88, 11, '#ffe08a', 'tw') + star(214, 70, 8, '#e8eefb', 'tw t2') + star(222, 196, 10, '#ffe08a', 'tw t3') + star(18, 206, 7, '#e8eefb', 'tw t2') + star(120, 62, 7, '#ffe08a', 'tw t3');
-  }
-  function nyRight() {
-    var c = ['#ffd24a', '#7fc4ff', '#ffffff', '#c9d3e6', '#ff8f6b'], s = '', i;
-    for (i = 0; i < 46; i++) {                                    // กระดาษสีพุ่งจากกระบอก
-      var a = -2.5 + (i * 0.618 % 1) * 1.5, r = 60 + (i * 37 % 120), x = 176 + r * Math.cos(a), y = 222 + r * Math.sin(a);
-      s += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="7" height="4" rx="1" fill="' + c[i % 5] + '" transform="rotate(' + i * 47 % 180 + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" class="' + (i % 3 ? '' : 'tw t' + (1 + i % 2)) + '"/>';
-    }
-    return GOLD + '<g class="bob">' + balloon(52, 128, 27, '#2f63c9', 130) + balloon(94, 96, 30, '#e3b23c', 170) + balloon(26, 182, 21, '#cfd8e8', 84) + '</g>' + s
-      + '<path d="M146 212L186 188L228 290Q222 300 214 296z" fill="#1d3f8f"/><path d="M153 220l37-22 8 20-31 18zM176 249l28-16 9 21-20 12z" fill="url(#fstG)"/><ellipse cx="166" cy="200" rx="23.5" ry="8" transform="rotate(-31 166 200)" fill="#0f2560" stroke="#f0be45" stroke-width="3"/>';
-  }
-
-  function lantern(x, y, k, cls) {          // y = ปลายเชือก
-    return '<g class="sw ' + (cls || '') + '"><path d="M' + x + ' -10V' + y + '" stroke="#e2ad3b" stroke-width="2"/><g transform="translate(' + x + ' ' + y + ') scale(' + k + ')">'
-      + '<ellipse cx="0" cy="36" rx="58" ry="50" fill="#ff5a36" opacity=".13"/><rect x="-16" y="0" width="32" height="8" rx="2" fill="#e9b53a"/><ellipse cx="0" cy="36" rx="40" ry="30" fill="#d3211d"/>'
-      + '<ellipse cx="0" cy="36" rx="25" ry="30" fill="#e8372c"/><ellipse cx="0" cy="36" rx="10" ry="30" fill="#f4573f"/><path d="M-40 36Q0 44 40 36" stroke="#f3c552" stroke-width="1.6" fill="none"/>'
-      + '<rect x="-16" y="64" width="32" height="8" rx="2" fill="#e9b53a"/><path d="M-9 72v26M-3 72v32M3 72v32M9 72v26" stroke="#e9b53a" stroke-width="2.4"/><text x="0" y="47" font-size="30" font-weight="700" text-anchor="middle" fill="#ffdf86" font-family="KaiTi,SimSun,\'Noto Serif CJK SC\',serif">福</text></g></g>';
-  }
-  function cloud(x, y, k, c) {              // ลายเมฆจีน
-    return '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')" fill="none" stroke="' + c + '" stroke-width="4" stroke-linecap="round"><path d="M0 40H104Q122 38 118 22Q112 8 96 14Q92-8 68-4Q50-2 48 14Q30 4 20 20Q2 20 0 40"/>'
-      + '<path d="M68 26Q58 24 60 14Q66 4 76 12Q80 24 70 32M28 32Q22 26 30 22Q38 22 37 30M96 32Q90 28 95 22Q103 20 105 28"/></g>';
-  }
-  function envelope(x, y, rot, w) {
-    return '<g transform="translate(' + x + ' ' + y + ') rotate(' + rot + ')"><rect width="' + w + '" height="' + w * 1.45 + '" rx="4" fill="#cf1f1f" stroke="#f0c050" stroke-width="1.6"/><path d="M0 4Q' + w / 2 + ' ' + w * .8 + ' ' + w + ' 4" fill="#b01518" stroke="#f0c050" stroke-width="1.6"/>'
-      + '<circle cx="' + w / 2 + '" cy="' + w * .46 + '" r="' + w * .17 + '" fill="#f3c552"/><text x="' + w / 2 + '" y="' + w * 1.2 + '" font-size="' + w * .42 + '" text-anchor="middle" fill="#ffd667" font-family="KaiTi,SimSun,serif" font-weight="700">吉</text></g>';
-  }
-  function ingot(x, y, k) {
-    return '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')"><path d="M0 0Q6 34 20 36H70Q84 34 90 0Q74 14 45 14T0 0z" fill="#e0a22a"/><ellipse cx="45" cy="8" rx="24" ry="14" fill="#ffd566"/><path d="M10 14Q14 32 24 33" stroke="#fff2b8" stroke-width="3" fill="none" opacity=".7"/></g>';
-  }
-  function cnyLeft() {
-    var s = cloud(4, 246, 1, '#e2ad3b') + cloud(120, 256, .85, '#c7462f')
-      + '<path d="M22 300Q46 236 92 206T168 128M92 206Q84 164 104 136M128 180Q170 182 196 160M58 240Q40 220 36 192" stroke="#6b4030" stroke-width="7" fill="none" stroke-linecap="round"/>';
-    [[168, 126, 1], [104, 134, .9], [196, 158, .95], [36, 190, .85], [92, 204, .8], [140, 156, 1], [62, 236, .75], [150, 180, .7], [94, 168, .7], [182, 138, .6]].forEach(function (f) {
-      s += '<g transform="translate(' + f[0] + ' ' + f[1] + ') scale(' + f[2] + ')">';
-      for (var i = 0; i < 5; i++) s += '<circle cx="' + (9 * Math.sin(i * 1.2566)).toFixed(1) + '" cy="' + (-9 * Math.cos(i * 1.2566)).toFixed(1) + '" r="7.5" fill="' + (i % 2 ? '#ff9fb2' : '#ff86a0') + '"/>';
-      s += '<circle r="4.5" fill="#ffe08a"/></g>';
-    });
-    return s;
-  }
-  function cnyRight() {
-    var s = cloud(0, 250, .9, '#c7462f') + envelope(52, 176, -14, 58) + envelope(150, 158, 12, 62) + envelope(102, 162, -1, 62) + ingot(20, 254, 1) + ingot(134, 254, 1) + ingot(78, 262, 1.05);
-    [[46, 292], [122, 296], [206, 293], [178, 297]].forEach(function (c) { s += '<ellipse cx="' + c[0] + '" cy="' + c[1] + '" rx="13" ry="6" fill="#f3c552" stroke="#b57a16"/><rect x="' + (c[0] - 3) + '" y="' + (c[1] - 2) + '" width="6" height="4" fill="#b57a16"/>'; });
-    return s;
-  }
-
-  function khun(x, n, len, cls) {           // ช่อดอกคูน (ราชพฤกษ์) ห้อยลงมา
-    var s = '<g class="sw ' + cls + '"><path d="M' + x + ' -12V' + len + '" stroke="#7c9a3c" stroke-width="2"/>';
-    for (var i = 0; i < n; i++) {
-      var q = i / n, y = 4 + q * len, r = 15 * (1 - q * .72), side = i % 2 ? 1 : -1, cx = x + side * r * (.75 + (i * 7 % 5) / 12);
-      s += '<path d="M' + x + ' ' + (y - 5) + 'L' + cx.toFixed(1) + ' ' + y.toFixed(1) + '" stroke="#9bb04a" stroke-width="1"/>';
-      for (var j = 0; j < 5; j++) s += '<ellipse cx="' + (cx + r * .42 * Math.cos(j * 1.2566 + i)).toFixed(1) + '" cy="' + (y + r * .42 * Math.sin(j * 1.2566 + i)).toFixed(1) + '" rx="' + (r * .42).toFixed(1) + '" ry="' + (r * .36).toFixed(1) + '" fill="' + ['#ffd52e', '#ffc61a', '#ffe15c'][(i + j) % 3] + '"/>';
-      s += '<circle cx="' + cx.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (r * .14).toFixed(1) + '" fill="#c98a12"/>';
-    }
-    return s + '</g>';
-  }
-  function skLeft() {                        // ขันน้ำลอยดอกไม้
-    var s = '<ellipse cx="120" cy="282" rx="58" ry="9" fill="#000" opacity=".16"/><path d="M78 258H162L172 280H68z" fill="#b9862a"/><path d="M78 258H162l3 7H75z" fill="#e2b44d"/>'
-      + '<path d="M28 176Q34 262 120 262T212 176z" fill="#d9a63c"/><path d="M150 176H212Q206 262 120 262Q152 246 150 176z" fill="#a87420" opacity=".55"/><path d="M42 192Q54 240 88 252" stroke="#fff3c4" stroke-width="5" fill="none" stroke-linecap="round" opacity=".75"/>'
-      + '<path d="M36 206Q120 236 204 206" stroke="#8a5d16" stroke-width="2" fill="none"/><path d="M46 218l12 12 12-6 12 14 12-8 14 12 12-10 14 10 12-12 14 6 10-14 14 6 10-14" stroke="#8a5d16" stroke-width="2" fill="none" opacity=".7"/>'
-      + '<ellipse cx="120" cy="176" rx="94" ry="21" fill="#f0c865"/><ellipse cx="120" cy="177" rx="84" ry="16.5" fill="#3aa6e6"/><path d="M52 176q18-7 34 0t34 0 34 0 32-2" stroke="#d6f1ff" stroke-width="2" fill="none"/>';
-    [[86, 172, '#ff8fb5'], [122, 180, '#fff'], [156, 171, '#ffd52e'], [106, 166, '#fff'], [140, 166, '#ff8fb5']].forEach(function (f) {
-      for (var i = 0; i < 5; i++) s += '<ellipse cx="' + (f[0] + 8 * Math.cos(i * 1.2566)).toFixed(1) + '" cy="' + (f[1] + 4.6 * Math.sin(i * 1.2566)).toFixed(1) + '" rx="6.4" ry="4.2" fill="' + f[2] + '"/>';
-      s += '<ellipse cx="' + f[0] + '" cy="' + f[1] + '" rx="3" ry="2.2" fill="#f2a81d"/>';
-    });
-    [[60, 138, 7], [96, 112, 9], [138, 126, 6], [172, 104, 8], [194, 140, 6], [120, 86, 6]].forEach(function (d, i) {
-      s += '<path class="tw t' + (1 + i % 3) + '" d="M' + d[0] + ' ' + (d[1] - d[2] * 1.7) + 'q' + d[2] * 1.5 + ' ' + d[2] * 1.9 + ' 0 ' + d[2] * 2.7 + 'q-' + d[2] * 1.5 + ' -' + d[2] * .8 + ' 0 -' + d[2] * 2.7 + 'z" fill="#66c6f7"/>';
-    });
-    return s;
-  }
-  function skRight() {                       // เจดีย์ทรายกับธงกระดาษ
-    function flag(x, y, h, c) { return '<path d="M' + x + ' ' + y + 'v-' + h + '" stroke="#8b6a45" stroke-width="2.4"/><path d="M' + x + ' ' + (y - h) + 'l28 9-28 11z" fill="' + c + '"/>'; }
-    var s = flag(120, 120, 62, '#ff6f91') + flag(70, 210, 56, '#35b3e8') + flag(172, 210, 58, '#ffc61a') + flag(34, 262, 44, '#5cc27a') + flag(202, 262, 46, '#b07be0')
-      + '<path d="M2 288Q30 256 62 246H178Q212 256 238 288z" fill="#d9b277"/><path d="M42 252Q52 214 80 202H160Q188 214 198 252z" fill="#e4c08a"/><path d="M74 206Q82 172 98 160H142Q158 172 166 206z" fill="#edcd9b"/><path d="M96 164Q112 144 120 112Q128 144 144 164z" fill="#f4d9ad"/>'
-      + '<path d="M128 140q6 14 16 24-2-4 22 42 28 14 32 46 28 12 40 36H170q-6-30-18-40-4-26-14-42-4-14-10-66z" fill="#8a5f2c" opacity=".16"/>';
-    for (var i = 0; i < 7; i++) s += '<circle cx="' + (62 + i * 19.5) + '" cy="250" r="5" fill="' + ['#fff', '#ffd52e', '#ff8fb5'][i % 3] + '"/>';
-    for (i = 0; i < 5; i++) s += '<circle cx="' + (86 + i * 17) + '" cy="205" r="4.4" fill="' + ['#ffd52e', '#fff', '#ff8fb5'][i % 3] + '"/>';
-    return s;
-  }
-
   function pumpkin(x, y, k, face) {          // y = พื้น
     var s = '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')"><ellipse cx="0" cy="0" rx="58" ry="7" fill="#000" opacity=".25"/><path d="M-4-76q-2-16 10-24l8 5q-8 8-7 20z" fill="#5a7a34"/>'
       + '<ellipse cx="-34" cy="-38" rx="26" ry="36" fill="#d9660f"/><ellipse cx="34" cy="-38" rx="26" ry="36" fill="#c65a0b"/><ellipse cx="-16" cy="-38" rx="26" ry="40" fill="#ee7a18"/><ellipse cx="17" cy="-38" rx="26" ry="40" fill="#e06d12"/><ellipse cx="0" cy="-38" rx="20" ry="41" fill="#f98a24"/>';
     if (face) s += '<g fill="#3a1604"><path d="M-32-42l12-18 12 18zM8-42l12-18 12 18zM-5-34l5-9 5 9z"/><path d="M-38-28l12 6 7-6 8 8 11-7 11 7 8-8 7 6 12-6Q28 2 0 2T-38-28z"/></g>'
       + '<g fill="#ffd24a" class="tw"><path d="M-29-44l9-13 9 13zM11-44l9-13 9 13z"/><path d="M-31-22l6 2 7-5 7 7 11-6 11 6 7-7 7 5 6-2Q22-2 0-2T-31-22z"/></g>';
     return s + '</g>';
-  }
-  function hwLeft() { return '<ellipse cx="110" cy="290" rx="120" ry="14" fill="#2b2140"/>' + pumpkin(178, 284, .72, false) + pumpkin(84, 290, 1.25, true) + pumpkin(190, 294, .5, true); }
-  function hwRight() {
-    return '<ellipse cx="130" cy="290" rx="120" ry="14" fill="#2b2140"/><path d="M196 288V214Q194 190 214 168M196 224Q180 200 160 192M200 206Q224 200 234 182M176 200q-4-12-16-18" stroke="#3a2c4e" stroke-width="8" fill="none" stroke-linecap="round"/>'
-      + '<path d="M20 290V212Q20 176 58 176T96 212V290z" fill="#6f7686"/><path d="M80 184q16 10 16 28v78H84v-78q0-18-4-28z" fill="#000" opacity=".2"/><text x="57" y="232" font-size="26" font-weight="700" font-family="Georgia,serif" text-anchor="middle" fill="#353a47">RIP</text><path d="M36 246l10 8-4 10 12 8" stroke="#353a47" stroke-width="2" fill="none"/>'
-      + '<g class="bob"><path d="M104 258V170Q106 128 142 128T180 170V258l-13-11-12 12-13-12-13 12-12-12z" fill="#eef0fb"/><path d="M160 134q20 10 20 36v88l-13-11V170q0-24-7-36z" fill="#9aa0c8" opacity=".4"/><ellipse cx="131" cy="166" rx="5.5" ry="8" fill="#241b36"/><ellipse cx="154" cy="166" rx="5.5" ry="8" fill="#241b36"/><ellipse cx="142" cy="186" rx="6" ry="8.5" fill="#241b36"/></g>' + pumpkin(120, 294, .5, true);
   }
   function web() {
     var s = '<g fill="none" stroke="#b9b4cc" stroke-width="1.3" opacity=".7">', i, k, A = [0, 18, 36, 54, 72, 90];
@@ -299,17 +122,13 @@
     }
     return s + '</g>';
   }
-  function spider() {
-    return '<g class="bob"><path d="M96 60V178" stroke="#b9b4cc" stroke-width="1.2"/><g stroke="#6d5a8c" stroke-width="2.4" fill="none" stroke-linecap="round"><path d="M88 186q-14-12-20 2M86 191q-16-4-20 10M88 196q-10 2-12 14M104 186q14-12 20 2M106 191q16-4 20 10M104 196q10 2 12 14"/></g><circle cx="96" cy="194" r="12" fill="#4a3a66"/><circle cx="96" cy="181" r="7" fill="#5b487c"/><circle cx="93.5" cy="180" r="1.6" fill="#ffb020"/><circle cx="98.5" cy="180" r="1.6" fill="#ffb020"/></g>';
-  }
-
   /* ---------------- ข้อมูลแต่ละธีม ---------------- */
   var T = {
-    xmas:      { l: tree, r: santa, tint: ['#b3202a', '#14693e'], ink: ['#ffe2a0', '#a11d24'], msg: function () { return '<b>Merry Christmas</b><span>สุขสันต์วันคริสต์มาส</span>'; } },
-    newyear:   { l: nyLeft, r: nyRight, tint: ['#2348a8', '#b98a24'], ink: ['#ffe2a0', '#1d3f8f'], msg: nyMsg },
-    cny:       { l: cnyLeft, r: cnyRight, tint: ['#c4201c', '#c4201c'], ink: ['#ffd667', '#b01518'], msg: function () { return '<b>新年快乐</b><span>สุขสันต์วันตรุษจีน เฮง เฮง เฮง</span>'; } },
-    songkran:  { l: skLeft, r: skRight, tint: ['#1c8fd6', '#d9a80f'], ink: ['#bfe9ff', '#0f5f96'], msg: function () { return '<b>สุขสันต์วันสงกรานต์</b><span>สบายดีปีใหม่ลาว</span><span>หยุดสงกรานต์ 13–15 เม.ย.<br>ปีใหม่ลาว 14–16 เม.ย.</span>'; } },
-    halloween: { l: hwLeft, r: hwRight, tint: ['#5b2a91', '#c4570c'], ink: ['#ffb45c', '#5b2a91'], msg: function () { return '<b>Happy Halloween</b>'; } }
+    xmas:      { tint: ['#b3202a', '#14693e'], ink: ['#ffe2a0', '#a11d24'], msg: function () { return '<b>Merry Christmas</b><span>สุขสันต์วันคริสต์มาส</span>'; } },
+    newyear:   { bk: ['#ffcf6b', '#6fa0ff', '#ffe9b8'], tint: ['#2348a8', '#b98a24'], ink: ['#ffe2a0', '#1d3f8f'], msg: nyMsg },
+    cny:       { bk: ['#ff6a3c', '#ffc24a', '#ff3b30'], tint: ['#c4201c', '#c4201c'], ink: ['#ffd667', '#b01518'], msg: function () { return '<b>新年快乐</b><span>สุขสันต์วันตรุษจีน เฮง เฮง เฮง</span>'; } },
+    songkran:  { bk: ['#6fd0ff', '#ffe27a', '#ffffff'], tint: ['#1c8fd6', '#d9a80f'], ink: ['#bfe9ff', '#0f5f96'], msg: function () { return '<b>สุขสันต์วันสงกรานต์</b><span>สบายดีปีใหม่ลาว</span><span>หยุดสงกรานต์ 13–15 เม.ย.<br>ปีใหม่ลาว 14–16 เม.ย.</span>'; } },
+    halloween: { bk: ['#a45cff', '#ff8a2a', '#6a3bd0'], tint: ['#5b2a91', '#c4570c'], ink: ['#ffb45c', '#5b2a91'], msg: function () { return '<b>Happy Halloween</b>'; } }
   };
   function nyMsg() {
     var y = year(), left = Date.UTC(y, 0, 1) - 7 * 3600e3 - Date.now();
@@ -320,6 +139,16 @@
 
   function isLight() { return document.documentElement.getAttribute('data-theme') === 'light'; }
   function svg(inner, vb, st) { return '<svg aria-hidden="true" viewBox="' + vb + '" style="' + st + '">' + inner + '</svg>'; }
+
+  function bokeh(C) {                        // ดวงไฟเบลอด้านหลังสองข้าง
+    var d = '', s = '', g = Math.max(gut, W * .14), i;
+    C.forEach(function (c, k) { d += '<radialGradient id="fstB' + k + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".55"/><stop offset=".72" stop-color="' + c + '" stop-opacity=".34"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>'; });
+    for (i = 0; i < 44; i++) {
+      var a = i * .618 % 1, b = i * .7549 % 1, x = a * a * g * 1.15, y = H * (.12 + b * .86), r = (.05 + .11 * (i * .37 % 1)) * Math.min(g, 260);
+      s += '<circle cx="' + (i % 2 ? W - x : x).toFixed(0) + '" cy="' + y.toFixed(0) + '" r="' + r.toFixed(1) + '" fill="url(#fstB' + i % C.length + ')" opacity="' + (.22 + .4 * (i * .43 % 1)).toFixed(2) + '"/>';
+    }
+    return svg('<defs>' + d + '</defs>' + s, '0 0 ' + W + ' ' + H, 'left:0;top:0;width:100%;height:100%');
+  }
 
   // สายประดับด้านบน: ช่วงกลางตื้น (ไม่ชนเมนู) สองข้างห้อยลึกกว่า
   function strand(kind) {
@@ -344,35 +173,57 @@
   }
 
   /* ---------------- วาดฉาก ---------------- */
+  function img(name, w, h, st, cls) {
+    return '<img alt="" src="' + DIR + name + '.webp" class="' + (cls || '') + '" style="width:' + Math.round(w) + 'px;height:' + Math.round(h) + 'px;' + st + '">';
+  }
+  function both(html) { return html + '<div style="position:absolute;left:0;top:0;width:100%;height:100%;transform:scaleX(-1)">' + html + '</div>'; }   // ซ้าย + ขวาแบบกลับด้าน
+  function mask(mid) {                       // เต็มที่สองข้าง จางลงช่วงกลางที่มีตัวหนังสือ
+    if (W < 900) return '';
+    var a = Math.round(gut) + 'px', b = Math.round(W - gut) + 'px',
+        m = 'linear-gradient(90deg,#000 0,#000 calc(' + a + ' * .7),rgba(0,0,0,' + mid + ') calc(' + a + ' + 60px),rgba(0,0,0,' + mid + ') calc(' + b + ' - 60px),#000 calc(' + b + ' + ' + a + ' * .3),#000)';
+    return '-webkit-mask-image:' + m + ';mask-image:' + m + ';';
+  }
+  function layer(st, html) { return '<div style="position:absolute;left:0;top:0;width:100%;height:100%;' + st + '">' + html + '</div>'; }
+
   function buildScene() {
-    var z = W < 900 ? 1 : Math.max(.6, Math.min(2, W / 1920)), small = W < 900, t = T[cur];
+    var z = W < 900 ? 1 : Math.max(.6, Math.min(2, W / 1920)), small = W < 900, t = T[cur], light = isLight();
     gut = Math.max(0, (W - 1352 * z) / 2);
-    var sw = small ? Math.min(120, W * .28) : Math.max(90, Math.min(340, gut - 12)), sh = sw * 1.25;
-    if (sh > H * .5) { sh = H * .5; sw = sh / 1.25; }
-    var x = small ? 0 : Math.max(4, (gut - sw) / 2), pos = 'bottom:0;width:' + sw + 'px;height:' + sh + 'px;';
-    var h = '<div class="fst-tint" style="opacity:' + (isLight() ? .5 : 1) + ';background:radial-gradient(' + W * .45 + 'px ' + H * .7 + 'px at 0 100%,' + t.tint[0] + '3d,transparent),radial-gradient(' + W * .45 + 'px ' + H * .7 + 'px at 100% 100%,' + t.tint[1] + '3d,transparent),radial-gradient(' + W * .7 + 'px ' + H * .35 + 'px at 50% 0,' + t.tint[0] + '24,transparent)"></div>';
+    var sw = small ? Math.min(150, W * .36) : Math.max(100, Math.min(420, gut + 6)), sh = sw * 1.25;
+    if (sh > H * .52) { sh = H * .52; sw = sh / 1.25; }
+    var x = small ? 0 : Math.max(0, (gut - sw) / 2), pos = 'bottom:0;', h = '', hw = small ? 96 : Math.min(400, Math.max(110, gut * 1.1));
+    if (cur === 'xmas') {                    // ท้องฟ้าฤดูหนาว ป่าสน พื้นหิมะ กิ่งสนล้อมกรอบ
+      h += '<div class="fst-tint" style="background:' + (light ? 'linear-gradient(180deg,#a9cde2 0,#cfe5f0 55%,#eaf4fa 100%)' : (small ? 'linear-gradient(180deg,rgba(7,17,27,.62) 0,rgba(7,17,27,.55) 60%,transparent 85%),' : 'linear-gradient(90deg,transparent ' + gut * .6 + 'px,rgba(7,17,27,.62) ' + (gut + 90) + 'px,rgba(7,17,27,.62) ' + (W - gut - 90) + 'px,transparent ' + (W - gut * .6) + 'px),') + 'linear-gradient(180deg,rgba(9,32,48,.55) 0,rgba(16,58,80,.72) 55%,rgba(44,104,132,.85) 100%)') + '"></div>';
+      var fh = Math.max(110, Math.min(230, H * .2)), fw = fh * 2400 / 430, gh = Math.max(34, H * .062);
+      h += layer(mask(light ? .22 : .2), '<div style="position:absolute;left:0;right:0;bottom:' + Math.round(gh * .55) + 'px;height:' + Math.round(fh) + 'px;background:url(' + DIR + 'xmas-forest.webp) 50% 100%/' + Math.round(fw) + 'px 100% repeat-x;filter:brightness(' + (light ? 1.12 : .74) + ')"></div>'
+        + svg('<defs><linearGradient id="fstS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + (light ? '#fff' : '#cfe3ef') + '"/><stop offset="1" stop-color="' + (light ? '#dcebf5' : '#86adc4') + '"/></linearGradient></defs><path d="M0 34Q160 4 340 22T700 20T1040 14T1440 26V100H0z" fill="url(#fstS)"/>', '0 0 1440 100" preserveAspectRatio="none', 'left:0;bottom:0;width:100%;height:' + Math.round(gh * 1.25) + 'px'));
+      if (!small) h += layer(mask(.14), '<div class="fst-fly" style="position:absolute;left:0;top:' + Math.round(H * .3) + 'px;--x0:-420px;--x1:' + (W + 60) + 'px">' + img('xmas-sleigh', Math.max(230, sw * 1.15), Math.max(230, sw * 1.15) * .35, 'left:0;top:0') + '</div>');
+      var bw = small ? 130 : Math.min(620, gut * 1.6);
+      h += both(img('xmas-branch', bw, bw, 'left:0;top:0'));
+      if (!small && gut > 110) {
+        var pw = Math.min(250, gut * .74), ph = pw * 616 / 480, free = H - sh, top = Math.max(bw * .3, (free - ph) * .72);
+        if (top + ph < free + sh * .12) h += img('xmas-plaque', pw, ph, 'left:' + Math.round((gut - pw) / 2) + 'px;top:' + Math.round(top) + 'px', 'hg');
+      }
+    } else {
+      h += '<div class="fst-tint" style="opacity:' + (light ? .5 : 1) + ';background:radial-gradient(' + W * .45 + 'px ' + H * .7 + 'px at 0 100%,' + t.tint[0] + '4d,transparent),radial-gradient(' + W * .45 + 'px ' + H * .7 + 'px at 100% 100%,' + t.tint[1] + '4d,transparent),radial-gradient(' + W * .7 + 'px ' + H * .35 + 'px at 50% 0,' + t.tint[0] + '2e,transparent)"></div>' + bokeh(t.bk);
+    }
     if (cur === 'xmas' || cur === 'newyear' || cur === 'songkran') h += strand(cur);
-    var hw = small ? 56 : Math.min(200, Math.max(70, gut)), hang = 'top:0;width:' + hw + 'px;height:' + hw * 1.4 + 'px;';
-    if (cur === 'cny') {
-      var lan = lantern(56, 26, .95) + lantern(150, 92, .8, 's2');
-      h += svg(lan, '0 0 200 280', 'left:0;' + hang) + svg(lan, '0 0 200 280', 'right:0;transform:scaleX(1);' + hang);
-    } else if (cur === 'songkran') {
-      var kh = khun(30, 14, 150, '') + khun(82, 17, 200, 's2') + khun(136, 12, 120, '');
-      h += svg(kh, '0 0 200 280', 'left:0;' + hang) + svg(kh, '0 0 200 280', 'right:0;transform:scaleX(-1);' + hang);
-    } else if (cur === 'halloween') {
-      h += svg(web() + spider(), '0 0 200 280', 'left:0;' + hang) + svg(web(), '0 0 200 280', 'right:0;transform:scaleX(-1);' + hang);
-    }
-    if (cur === 'xmas' && !small) {
-      var g0 = gut + 'px', g1 = (W - gut) + 'px', mk = 'linear-gradient(90deg,#000 0,#000 calc(' + g0 + ' - 30px),rgba(0,0,0,.16) ' + g0 + ',rgba(0,0,0,.16) ' + g1 + ',#000 calc(' + g1 + ' + 30px),#000)';
-      h += '<div style="position:absolute;left:0;top:0;width:100%;height:100%;-webkit-mask-image:' + mk + ';mask-image:' + mk + '">'   // ผ่านช่วงตัวหนังสือแบบจาง ๆ
-        + '<div class="fst-fly" style="position:absolute;left:0;top:' + Math.round(H * .24) + 'px;--x0:-320px;--x1:' + (W + 60) + 'px">' + svg(sleigh(), '0 -16 280 80', 'left:0;top:0;width:' + Math.round(sw * 1.1) + 'px;height:' + Math.round(sw * .32) + 'px') + '</div></div>';
-    }
+    if (cur === 'cny') h += img('cny-hang', hw, hw * 1.25, 'left:0;top:0', 'hg') + img('cny-hang', hw, hw * 1.25, 'right:0;top:0', 'hg h2');   // ไม่กลับด้าน เพราะมีตัวอักษร
     if (cur === 'songkran') {
+      h += both(img('songkran-hang', hw * 1.1, hw * 1.375, 'left:0;top:0', 'hg'));
       var wv = function (y, a, c, o) { var p = 'M0 ' + y, i; for (i = 0; i < W + 240; i += 120) p += 'q30 -' + a + ' 60 0t60 0'; return '<path d="' + p + 'V60H0z" fill="' + c + '" opacity="' + o + '"/>'; };
       h += svg(wv(22, 16, '#2a97da', .35) + wv(34, 12, '#56bdf0', .4), '0 0 ' + W + ' 50', 'left:0;bottom:0;width:' + W + 'px;height:50px');
     }
-    h += svg(t.l(), '0 0 240 300', 'left:' + x + 'px;' + pos) + svg(t.r(), '0 0 240 300', 'right:' + x + 'px;' + pos);
-    if (!small && gut > 130) h += '<div class="fst-msg" id="fstMsg" style="width:' + gut + 'px;bottom:' + (sh + 8) + 'px;font-size:' + Math.max(12, Math.min(20, gut / 13)).toFixed(1) + 'px;color:' + t.ink[isLight() ? 1 : 0] + '">' + t.msg() + '</div>';
+    if (cur === 'halloween') {
+      h += both(svg(web(), '0 0 200 200', 'left:0;top:0;width:' + hw + 'px;height:' + hw + 'px'))
+        + img('halloween-spider', hw * .42, hw * .525, 'left:' + Math.round(hw * .42) + 'px;top:' + (small ? 0 : Math.round(hw * .28)) + 'px', 'bob');
+    }
+    if (cur === 'newyear') {                 // ลูกโป่งตัวเลขปีสีทอง
+      var y = String(year()), dw = sw * .41, dh = dw * 1.253;
+      for (var i = 0; i < 4; i++) h += img('ny-' + y.charAt(i), dw, dh, 'left:' + Math.round(x + (i % 2 ? sw * .9 - dw : sw * .06)) + 'px;bottom:' + Math.round(i < 2 ? dh * 1.04 + 8 : 8) + 'px', 'bob');
+      h += img('newyear-right', sw, sh, 'right:' + x + 'px;' + pos);
+      sh = dh * 2.04 + 12;
+    } else h += img(cur + '-left', sw, sh, 'left:' + x + 'px;' + pos) + img(cur + '-right', sw, sh, 'right:' + x + 'px;' + pos);
+    if (cur !== 'xmas' && !small && gut > 130) h += '<div class="fst-msg" id="fstMsg" style="width:' + gut + 'px;bottom:' + Math.round((cur === 'halloween' ? sh * .82 : cur === 'songkran' ? sh * .9 : sh) + 10) + 'px;font-size:' + Math.max(12, Math.min(20, gut / 15.5)).toFixed(1) + 'px;color:' + t.ink[light ? 1 : 0] + '">' + t.msg() + '</div>';
     bg.innerHTML = h;
     bg.appendChild(cvB);
   }
@@ -382,19 +233,30 @@
   function seed() {
     P = []; F = [];
     var den = Math.min(1.4, W * H / 1.4e6);
-    var n = Math.round({ xmas: 130, newyear: 36, cny: 34, songkran: 34, halloween: 0 }[cur] * den);
-    for (var i = 0; i < n; i++) P.push({ x: R() * W, y: R() * H, k: R(), s: R() * 6.28, r: R() * 6.28, front: i % 5 === 0 });
+    var n = Math.round({ xmas: W < 900 ? 520 : 430, newyear: 36, cny: 34, songkran: 34, halloween: 0 }[cur] * den);
+    for (var i = 0; i < n; i++) P.push({ x: R() * W, y: R() * H, k: R(), s: R() * 6.28, r: R() * 6.28, front: cur === 'xmas' ? i % 3 === 0 : i % 5 === 0 });
+    if (cur === 'xmas') sprites();
     if (cur === 'halloween') for (i = 0; i < (W < 900 ? 4 : 8); i++) P.push({ x: R() * W, y: H * (.08 + R() * .5), k: R(), s: R() * 6.28, bat: 1, front: false });
   }
-  function flake(c, r) {                     // เกล็ดหิมะ 6 แฉก
-    c.beginPath();
-    for (var i = 0; i < 6; i++) {
-      var a = i * Math.PI / 3, x = Math.cos(a), y = Math.sin(a), b = a + .5, d = a - .5;
-      c.moveTo(0, 0); c.lineTo(r * x, r * y);
-      c.moveTo(r * .55 * x, r * .55 * y); c.lineTo(r * .55 * x + r * .34 * Math.cos(b), r * .55 * y + r * .34 * Math.sin(b));
-      c.moveTo(r * .55 * x, r * .55 * y); c.lineTo(r * .55 * x + r * .34 * Math.cos(d), r * .55 * y + r * .34 * Math.sin(d));
+  var SP = [];
+  function sprites() {                       // วาดเกล็ดหิมะเก็บไว้ก่อน แล้วค่อยแปะซ้ำ — ตกหนาได้โดยไม่กินเครื่อง
+    var light = isLight(), i; SP = [];
+    for (i = 0; i < 3; i++) {
+      var c = document.createElement('canvas'); c.width = c.height = 48; var g = c.getContext('2d'); g.translate(24, 24);
+      g.shadowColor = light ? 'rgba(40,95,140,.75)' : 'rgba(120,175,215,.55)'; g.shadowBlur = light ? 5 : 4; g.fillStyle = g.strokeStyle = '#fff';
+      if (i === 0) {
+        var q = g.createRadialGradient(0, 0, 0, 0, 0, 18); q.addColorStop(0, '#fff'); q.addColorStop(.55, 'rgba(255,255,255,.95)'); q.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = q; g.beginPath(); g.arc(0, 0, 18, 0, 6.3); g.fill();
+      } else {
+        g.lineWidth = i === 1 ? 2.4 : 2; g.lineCap = 'round'; g.beginPath();
+        for (var k = 0; k < 6; k++) {
+          g.save(); g.rotate(k * Math.PI / 3); g.moveTo(0, 0); g.lineTo(19, 0);
+          (i === 1 ? [[8, 5], [13, 5]] : [[6, 4], [11, 6], [16, 3]]).forEach(function (b) { g.moveTo(b[0], 0); g.lineTo(b[0] + b[1] * .8, b[1]); g.moveTo(b[0], 0); g.lineTo(b[0] + b[1] * .8, -b[1]); });
+          g.stroke(); g.restore(); g.beginPath();
+        }
+      }
+      SP.push(c);
     }
-    c.stroke();
   }
   function bat(c, r, f) {
     c.beginPath(); c.moveTo(0, -r * .2);
@@ -415,15 +277,16 @@
         c.translate(p.x, p.y + Math.sin(now * 1.1 + p.s) * 22); c.fillStyle = light ? '#4a3a66' : '#8468b8'; c.globalAlpha = .85;
         bat(c, 12 + p.k * 12, .35 + .4 * Math.sin(now * 9 + p.s)); c.restore(); continue;
       }
-      var sp = cur === 'xmas' ? 16 + p.k * 34 : 14 + p.k * 24;
+      var sp = cur === 'xmas' ? 26 + p.k * 52 : 14 + p.k * 24;
       p.y += sp * dt; p.x += Math.sin(now * .6 + p.s) * 11 * dt + 4 * dt; p.r += (p.k - .5) * dt;
       if (p.y > H + 14) { p.y = -14; p.x = R() * W; } if (p.x > W + 14) p.x = -14;
       c.translate(p.x, p.y);
-      c.globalAlpha = p.front ? .28 : (.4 + p.k * .5) * (p.x > gut && p.x < W - gut ? .55 : 1);   // จางลงในช่วงที่มีตัวหนังสือ
+      var mid = p.x > gut && p.x < W - gut;   // ช่วงที่มีตัวหนังสือ: หิมะด้านหน้าจางลงและเม็ดเล็กลง
+      c.globalAlpha = cur === 'xmas' ? (p.front ? (mid ? .5 : .95) : .55 + p.k * .45) : p.front ? .28 : (.4 + p.k * .5) * (mid ? .55 : 1);
       if (cur === 'xmas') {
-        c.fillStyle = c.strokeStyle = light ? '#7fa9d6' : '#f3f8ff';
-        if (p.k > .62) { c.rotate(p.r); c.lineWidth = 1.1; flake(c, 4 + (p.k - .62) * 13); }
-        else { c.beginPath(); c.arc(0, 0, 1 + p.k * 2.8, 0, 6.3); c.fill(); }
+        var big = p.k > .8 && !(p.front && mid), d = big ? 15 + (p.k - .8) * 60 : p.front && mid ? 4 + p.k * 5 : 5 + p.k * 9;
+        if (big) c.rotate(p.r);
+        c.drawImage(SP[big ? 1 + i % 2 : 0], -d / 2, -d / 2, d, d);
       } else if (cur === 'newyear') {
         c.globalAlpha *= .5 + .5 * Math.sin(now * 2 + p.s * 3); c.fillStyle = light ? '#c8962a' : p.k > .5 ? '#ffe08a' : '#e4ebf8';
         z = 1.5 + p.k * 3; c.beginPath(); c.moveTo(0, -z * 1.6); c.quadraticCurveTo(0, 0, z * 1.6, 0); c.quadraticCurveTo(0, 0, 0, z * 1.6); c.quadraticCurveTo(0, 0, -z * 1.6, 0); c.quadraticCurveTo(0, 0, 0, -z * 1.6); c.fill();
@@ -436,26 +299,37 @@
     if (cur === 'newyear') works(dt, light);
   }
   var nextFw = 0;
-  function works(dt, light) {                // พลุ — เบา ๆ ในพื้นที่ว่างสองข้าง
+  function burst(x, y, rad) {
+    var pal = [[44, 48], [205, 215], [350, 20], [44, 0], [280, 320], [160, 190]][Math.floor(R() * 6)], n = 64, q = [], i;
+    for (i = 0; i < n; i++) q.push({ a: i * 2.39996 + R() * .2, v: rad * (i % 3 ? .82 + R() * .22 : .4 + R() * .25), h: pal[i % 3 ? 0 : 1], s: R() * 6.28 });
+    F.push({ x: x, y: y, t: 0, q: q });
+  }
+  function works(dt, light) {                // พลุ — แตกในพื้นที่ว่างสองข้าง ไม่ทับข้อมูล
+    var g = Math.max(gut, W * .16), i, j;
     nextFw -= dt;
     if (nextFw <= 0 || (still && !F.length)) {
-      nextFw = 1.3 + R() * 1.6;
-      var side = R() < .5, g = Math.max(gut, W * .12), hue = [44, 212, 0, 30, 195][Math.floor(R() * 5)];
-      var f = { x: side ? R() * g : W - R() * g, y: H * (.1 + R() * .34), t: 0, hue: hue, w: hue === 0, n: 26, r: Math.min(95, g * .5) * (.6 + R() * .5) };
-      F.push(f); if (still) f.t = .7;
+      nextFw = .8 + R() * 1.1;
+      var x = g * (.2 + R() * .62); burst(R() < .5 ? x : W - x, H * (.13 + R() * .36), Math.min(190, g * .62) * (.65 + R() * .45));
+      if (still) F[0].t = .8;
     }
-    for (var i = F.length - 1; i >= 0; i--) {
+    cxB.save(); cxB.lineCap = 'round'; if (!light) cxB.globalCompositeOperation = 'lighter';
+    for (i = F.length - 1; i >= 0; i--) {
       var o = F[i]; if (!still) o.t += dt;
-      if (o.t > 2.2) { F.splice(i, 1); continue; }
-      var e = 1 - Math.pow(1 - Math.min(1, o.t / 1.4), 3), a = Math.max(0, 1 - o.t / 2.2), g2 = 14 * o.t * o.t;
-      cxB.lineWidth = 1.8; cxB.lineCap = 'round';
-      for (var ring = 1; ring >= .5; ring -= .5) for (var j = 0; j < o.n; j++) {
-        var an = j * 6.2832 / o.n + ring, q = o.r * ring * e, q0 = q * .8, cs = Math.cos(an), sn = Math.sin(an);
-        cxB.globalAlpha = a * .85; cxB.strokeStyle = 'hsl(' + o.hue + ',' + (o.w ? 0 : 92) + '%,' + (light ? 48 : o.w ? 92 : 68) + '%)';
-        cxB.beginPath(); cxB.moveTo(o.x + q0 * cs, o.y + q0 * sn + g2 * .7); cxB.lineTo(o.x + q * cs, o.y + q * sn + g2); cxB.stroke();
+      if (o.t > 2.8) { F.splice(i, 1); continue; }
+      var fade = Math.max(0, 1 - Math.pow(o.t / 2.8, 2.2));
+      if (o.t < .25) {                       // แสงวาบตอนแตก
+        var fl = cxB.createRadialGradient(o.x, o.y, 0, o.x, o.y, 70); fl.addColorStop(0, 'rgba(255,240,205,' + (.8 - o.t * 3.2) + ')'); fl.addColorStop(1, 'rgba(255,240,205,0)');
+        cxB.globalAlpha = 1; cxB.fillStyle = fl; cxB.fillRect(o.x - 70, o.y - 70, 140, 140);
+      }
+      for (j = 0; j < o.q.length; j++) {
+        var p = o.q[j], e1 = 1 - Math.exp(-2.6 * o.t), e0 = 1 - Math.exp(-2.6 * Math.max(0, o.t - .16 - o.t * .1)), c = Math.cos(p.a), s = Math.sin(p.a),
+            x1 = o.x + p.v * e1 * c, y1 = o.y + p.v * e1 * s + 13 * o.t * o.t, x0 = o.x + p.v * e0 * c, y0 = o.y + p.v * e0 * s + 13 * Math.pow(Math.max(0, o.t - .16), 2),
+            tw = o.t > 1.1 ? .55 + .45 * Math.sin(o.t * 22 + p.s) : 1, col = p.h ? 'hsl(' + p.h + ',95%,' : 'hsl(45,30%,';
+        cxB.globalAlpha = fade * tw * .35; cxB.strokeStyle = col + (light ? 50 : 60) + '%)'; cxB.lineWidth = 3.6; cxB.beginPath(); cxB.moveTo(x0, y0); cxB.lineTo(x1, y1); cxB.stroke();
+        cxB.globalAlpha = fade * tw; cxB.strokeStyle = col + (light ? 46 : 78) + '%)'; cxB.lineWidth = 1.4; cxB.beginPath(); cxB.moveTo((x0 + x1) / 2, (y0 + y1) / 2); cxB.lineTo(x1, y1); cxB.stroke();
       }
     }
-    cxB.globalAlpha = 1;
+    cxB.restore();
   }
 
   /* ---------------- วนรอบ / ขนาดจอ ---------------- */
@@ -542,7 +416,7 @@
     var tm = 0; window.addEventListener('resize', function () { clearTimeout(tm); tm = setTimeout(size, 150); });
     new MutationObserver(function (ms) {
       unzoom();
-      if (cur !== 'off' && ms.some(function (m) { return m.attributeName === 'data-theme'; })) buildScene();
+      if (cur !== 'off' && ms.some(function (m) { return m.attributeName === 'data-theme'; })) { buildScene(); if (cur === 'xmas') sprites(); }
       if (still && cur !== 'off') frame(0, 1);
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme'] });
     // นับถอยหลัง + เปลี่ยนธีมเองเมื่อข้ามวัน (จอที่เปิดค้างไว้)
